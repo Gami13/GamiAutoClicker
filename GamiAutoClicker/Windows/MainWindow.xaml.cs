@@ -1,135 +1,169 @@
-using GamiAutoClicker.Components;
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using System;
+using System.ComponentModel;
 using System.Linq;
 using Windows.System;
 
 namespace GamiAutoClicker;
 
 internal sealed partial class MainPage : Page, IDisposable {
+	internal MainViewModel ViewModel { get; }
+
+	public MainPage(ClickEngine engine) {
+		ViewModel = new MainViewModel(engine);
+		InitializeComponent();
+	}
+
+	public void Dispose() {
+		Bindings.StopTracking();
+		ViewModel.Dispose();
+	}
+}
+
+internal sealed class MainViewModel : INotifyPropertyChanged, IDisposable {
 	private static readonly VirtualKey[] MouseButtons = [
 		VirtualKey.LeftButton, VirtualKey.RightButton, VirtualKey.MiddleButton,
 		VirtualKey.XButton1, VirtualKey.XButton2
 	];
 	private readonly ClickEngine _engine;
-	private bool _isSynchronizing = true;
+	private string? _failureMessage;
 
-	public MainPage(ClickEngine engine) {
+	public event PropertyChangedEventHandler? PropertyChanged;
+
+	public string[] MouseButtonLabels { get; } = Enumerable.Range(1, MouseButtons.Length)
+		.Select(button => Localization.Format("MouseTarget", button)).ToArray();
+
+	public string RandomOffsetName { get; } = Localization.Get("RandomOffset");
+	public string RandomOffsetHint { get; } = Localization.Get("RandomOffsetHint");
+	public string ClickTargetName { get; } = Localization.Get("Clicktarget");
+	public string HoldModeName { get; } = Localization.Get("Holdmode");
+	public string EnableClickingName { get; } = Localization.Get("Enableclicking");
+
+	public MainViewModel(ClickEngine engine) {
 		_engine = engine;
-		InitializeComponent();
-		InitializeControls();
-		MouseButtonComboBox.SelectionChanged += OnMouseButtonSelectionChanged;
-		HoldModeToggleSwitch.Toggled += OnHoldModeToggled;
 		_engine.ToggleRequested += OnToggleRequested;
 		_engine.ClickingFailed += OnClickingFailed;
-		GeneralSettings.Changed += ApplyGeneralSettings;
+		GeneralSettings.Changed += OnGeneralSettingsChanged;
 	}
 
 	public void Dispose() {
-		_isSynchronizing = true;
-		MouseButtonComboBox.SelectionChanged -= OnMouseButtonSelectionChanged;
-		HoldModeToggleSwitch.Toggled -= OnHoldModeToggled;
-		ClickingEnabledToggleSwitch.Toggled -= OnClickingEnabledToggled;
-		DelayNumberBox.ValueChanged -= OnTimingValueChanged;
-		CpsNumberBox.ValueChanged -= OnTimingValueChanged;
-		RandomOffsetNumberBox.ValueChanged -= OnRandomOffsetValueChanged;
 		_engine.ToggleRequested -= OnToggleRequested;
 		_engine.ClickingFailed -= OnClickingFailed;
-		GeneralSettings.Changed -= ApplyGeneralSettings;
+		GeneralSettings.Changed -= OnGeneralSettingsChanged;
 	}
 
-	private void InitializeControls() {
-		MouseButtonComboBox.ItemsSource = Enumerable.Range(1, MouseButtons.Length)
-			.Select(button => Localization.Format("MouseTarget", button)).ToArray();
-		MouseButtonComboBox.SelectedIndex = Math.Max(0, Array.IndexOf(MouseButtons, _engine.MouseButton));
-		HoldModeToggleSwitch.IsOn = _engine.HoldMode;
-		ClickingEnabledToggleSwitch.IsOn = _engine.Enabled;
-		RandomOffsetNumberBox.Value = _engine.RandomOffsetMilliseconds;
-		AutomationProperties.SetName(RandomOffsetNumberBox, Localization.Get("RandomOffset"));
-		ToolTipService.SetToolTip(RandomOffsetNumberBox, Localization.Get("RandomOffsetHint"));
-		SyncTimingInputs();
-		UpdateClickingStatus();
-		UpdateKeyHints();
+	public double DelayMilliseconds {
+		get => _engine.IntervalMilliseconds;
+		set {
+			if (!double.IsFinite(value)) return;
+			double clamped = Math.Clamp(value, ClickEngine.MinimumIntervalMilliseconds, 1_000_000);
+			if (clamped == _engine.IntervalMilliseconds) return;
+			_engine.IntervalMilliseconds = clamped;
+			OnPropertyChanged(nameof(ClicksPerSecond));
+		}
 	}
 
-	private void ApplyGeneralSettings() {
-		ClickingEnabledToggleSwitch.IsOn = false;
+	public double ClicksPerSecond {
+		get => 1000d / _engine.IntervalMilliseconds;
+		set {
+			if (!double.IsFinite(value) || value <= 0) return;
+			double clamped = Math.Clamp(value, 0.001, ClickEngine.MaximumClicksPerSecond);
+			double interval = 1000d / clamped;
+			if (interval == _engine.IntervalMilliseconds) return;
+			_engine.IntervalMilliseconds = interval;
+			OnPropertyChanged(nameof(DelayMilliseconds));
+		}
+	}
+
+	public double RandomOffsetMilliseconds {
+		get => _engine.RandomOffsetMilliseconds;
+		set {
+			if (!double.IsFinite(value)) return;
+			double clamped = Math.Clamp(value, 0, 1_000_000);
+			if (clamped == _engine.RandomOffsetMilliseconds) return;
+			_engine.RandomOffsetMilliseconds = clamped;
+			OnPropertyChanged(nameof(RandomOffsetMilliseconds));
+		}
+	}
+
+	public int SelectedMouseButtonIndex {
+		get => Math.Max(0, Array.IndexOf(MouseButtons, _engine.MouseButton));
+		set {
+			if ((uint)value >= MouseButtons.Length) return;
+			VirtualKey button = MouseButtons[value];
+			if (_engine.MouseButton == button) return;
+			_engine.MouseButton = button;
+			OnPropertyChanged(nameof(SelectedMouseButtonIndex));
+		}
+	}
+
+	public bool HoldMode {
+		get => _engine.HoldMode;
+		set {
+			if (_engine.HoldMode == value) return;
+			_engine.HoldMode = value;
+			OnPropertyChanged(nameof(HoldMode));
+		}
+	}
+
+	public bool ClickingEnabled {
+		get => _engine.Enabled;
+		set {
+			if (_engine.Enabled == value && _failureMessage is null) return;
+			_engine.Enabled = value;
+			_failureMessage = null;
+			NotifyClickingStateChanged();
+		}
+	}
+
+	public bool ControlsEnabled => !_engine.Enabled;
+
+	public string StatusText => _failureMessage is not null
+		? Localization.Get("Blocked")
+		: Localization.Get(_engine.Enabled ? "Enabled" : "Disabled");
+
+	public string? StatusToolTip => _failureMessage;
+
+	public Brush? StatusBrush {
+		get {
+			string key = _engine.Enabled ? "SystemFillColorSuccessBrush" : "SystemFillColorCriticalBrush";
+			return Application.Current.Resources.TryGetValue(key, out object brushObject) && brushObject is Brush brush
+				? brush
+				: null;
+		}
+	}
+
+	public string ToggleHint => Localization.Format("ToggleHint", GeneralSettings.KeyLabel(_engine.ToggleKey));
+	public string HoldHint => Localization.Format("HoldHint", GeneralSettings.KeyLabel(_engine.HoldKey));
+
+	private void OnToggleRequested() => ClickingEnabled = !ClickingEnabled;
+
+	private void OnClickingFailed(string message) {
+		_engine.Enabled = false;
+		_failureMessage = message;
+		NotifyClickingStateChanged();
+	}
+
+	private void OnGeneralSettingsChanged() {
 		_engine.Enabled = false;
 		_engine.ToggleKey = GeneralSettings.ToggleKey;
 		_engine.HoldKey = GeneralSettings.HoldKey;
-		UpdateKeyHints();
+		_failureMessage = null;
+		NotifyClickingStateChanged();
+		OnPropertyChanged(nameof(ToggleHint));
+		OnPropertyChanged(nameof(HoldHint));
 	}
 
-	private void UpdateKeyHints() {
-		ToolTipService.SetToolTip(ClickingEnabledToggleSwitch, Localization.Format("ToggleHint", GeneralSettings.KeyLabel(_engine.ToggleKey)));
-		ToolTipService.SetToolTip(HoldModeInfoIcon, Localization.Format("HoldHint", GeneralSettings.KeyLabel(_engine.HoldKey)));
-		AutomationProperties.SetName(ClickingEnabledToggleSwitch, Localization.Get("Enableclicking"));
-		AutomationProperties.SetName(HoldModeToggleSwitch, Localization.Get("Holdmode"));
-		AutomationProperties.SetName(MouseButtonComboBox, Localization.Get("Clicktarget"));
+	private void NotifyClickingStateChanged() {
+		OnPropertyChanged(nameof(ClickingEnabled));
+		OnPropertyChanged(nameof(ControlsEnabled));
+		OnPropertyChanged(nameof(StatusText));
+		OnPropertyChanged(nameof(StatusToolTip));
+		OnPropertyChanged(nameof(StatusBrush));
 	}
 
-	private void OnMouseButtonSelectionChanged(object sender, SelectionChangedEventArgs e) =>
-		_engine.MouseButton = MouseButtons[Math.Max(0, MouseButtonComboBox.SelectedIndex)];
-
-	private void OnHoldModeToggled(object sender, RoutedEventArgs e) => _engine.HoldMode = HoldModeToggleSwitch.IsOn;
-
-	private void OnTimingValueChanged(UnitNumberBox sender, NumberBoxValueChangedEventArgs args) {
-		if (_isSynchronizing || double.IsNaN(args.NewValue)) return;
-
-		double value = Math.Clamp(args.NewValue, sender.Minimum, sender.Maximum);
-		if (!double.IsFinite(value) || value <= 0) return;
-
-		_engine.IntervalMilliseconds = ReferenceEquals(sender, DelayNumberBox) ? value : 1000d / value;
-		SyncTimingInputs(editedBox: sender);
-	}
-
-	private void OnRandomOffsetValueChanged(UnitNumberBox sender, NumberBoxValueChangedEventArgs args) {
-		if (_isSynchronizing || !double.IsFinite(args.NewValue)) return;
-		_engine.RandomOffsetMilliseconds = Math.Clamp(args.NewValue, sender.Minimum, sender.Maximum);
-	}
-
-	private void SyncTimingInputs(UnitNumberBox? editedBox = null) {
-		_isSynchronizing = true;
-		try {
-			// Leave the edited box alone; UnitNumberBox rounds display values, not engine timing.
-			if (!ReferenceEquals(editedBox, DelayNumberBox)) DelayNumberBox.Value = _engine.IntervalMilliseconds;
-			if (!ReferenceEquals(editedBox, CpsNumberBox)) CpsNumberBox.Value = 1000d / _engine.IntervalMilliseconds;
-		}
-		finally {
-			_isSynchronizing = false;
-		}
-	}
-
-	private void OnToggleRequested() => ClickingEnabledToggleSwitch.IsOn = !ClickingEnabledToggleSwitch.IsOn;
-
-	private void OnClickingEnabledToggled(object sender, RoutedEventArgs e) {
-		if (_isSynchronizing) return;
-		_engine.Enabled = ClickingEnabledToggleSwitch.IsOn;
-		UpdateClickingStatus();
-	}
-
-	private void OnClickingFailed(string message) {
-		ClickingEnabledToggleSwitch.IsOn = false;
-		StatusTextBlock.Text = Localization.Get("Blocked");
-		ToolTipService.SetToolTip(StatusTextBlock, message);
-	}
-
-	private void UpdateClickingStatus() {
-		bool isEnabled = ClickingEnabledToggleSwitch.IsOn;
-		DelayNumberBox.IsEnabled = !isEnabled;
-		CpsNumberBox.IsEnabled = !isEnabled;
-		RandomOffsetNumberBox.IsEnabled = !isEnabled;
-		MouseButtonComboBox.IsEnabled = !isEnabled;
-		HoldModeToggleSwitch.IsEnabled = !isEnabled;
-		StatusTextBlock.Text = Localization.Get(isEnabled ? "Enabled" : "Disabled");
-		ToolTipService.SetToolTip(StatusTextBlock, null);
-
-		string resourceKey = isEnabled ? "SystemFillColorSuccessBrush" : "SystemFillColorCriticalBrush";
-		if (Application.Current.Resources.TryGetValue(resourceKey, out object brushObject) && brushObject is Brush brush) {
-			StatusIndicator.Fill = brush;
-		}
-	}
+	private void OnPropertyChanged(string propertyName) =>
+		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 }

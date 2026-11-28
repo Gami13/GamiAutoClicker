@@ -18,12 +18,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Border
-            Padding="12,8"
-            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-            BorderThickness="1"
-            CornerRadius="8">
+        <Border Style="{StaticResource MainCardStyle}">
             <Grid RowSpacing="8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -44,11 +39,12 @@
                     Grid.Column="1"
                     Width="170"
                     DecimalPlaces="0"
+                    IsEnabled="{x:Bind ViewModel.ControlsEnabled, Mode=OneWay}"
                     Maximum="1000000"
                     Minimum="{x:Bind local:ClickEngine.MinimumIntervalMilliseconds}"
                     SmallChange="1"
                     Unit="ms"
-                    ValueChanged="OnTimingValueChanged" />
+                    Value="{x:Bind ViewModel.DelayMilliseconds, Mode=TwoWay}" />
 
                 <TextBlock
                     x:Name="Localized2"
@@ -61,11 +57,12 @@
                     Grid.Column="1"
                     Width="170"
                     DecimalPlaces="3"
+                    IsEnabled="{x:Bind ViewModel.ControlsEnabled, Mode=OneWay}"
                     Maximum="{x:Bind local:ClickEngine.MaximumClicksPerSecond}"
                     Minimum="0.001"
                     SmallChange="0.001"
                     Unit="CPS"
-                    ValueChanged="OnTimingValueChanged" />
+                    Value="{x:Bind ViewModel.ClicksPerSecond, Mode=TwoWay}" />
 
                 <TextBlock
                     x:Uid="MainWindow_RandomOffset"
@@ -76,22 +73,19 @@
                     Grid.Row="2"
                     Grid.Column="1"
                     Width="170"
+                    AutomationProperties.Name="{x:Bind ViewModel.RandomOffsetName}"
                     DecimalPlaces="0"
+                    IsEnabled="{x:Bind ViewModel.ControlsEnabled, Mode=OneWay}"
                     Maximum="1000000"
                     Minimum="0"
                     SmallChange="1"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.RandomOffsetHint}"
                     Unit="ms"
-                    ValueChanged="OnRandomOffsetValueChanged" />
+                    Value="{x:Bind ViewModel.RandomOffsetMilliseconds, Mode=TwoWay}" />
             </Grid>
         </Border>
 
-        <Border
-            Grid.Row="1"
-            Padding="12,8"
-            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-            BorderThickness="1"
-            CornerRadius="8">
+        <Border Grid.Row="1" Style="{StaticResource MainCardStyle}">
             <Grid RowSpacing="8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -110,7 +104,10 @@
                     x:Name="MouseButtonComboBox"
                     Grid.Column="1"
                     Width="120"
-                    SelectedIndex="0" />
+                    AutomationProperties.Name="{x:Bind ViewModel.ClickTargetName}"
+                    IsEnabled="{x:Bind ViewModel.ControlsEnabled, Mode=OneWay}"
+                    ItemsSource="{x:Bind ViewModel.MouseButtonLabels}"
+                    SelectedIndex="{x:Bind ViewModel.SelectedMouseButtonIndex, Mode=TwoWay}" />
 
                 <StackPanel
                     Grid.Row="1"
@@ -125,17 +122,19 @@
                         VerticalAlignment="Center"
                         FontSize="12"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Glyph="&#xE946;" />
+                        Glyph="&#xE946;"
+                        ToolTipService.ToolTip="{x:Bind ViewModel.HoldHint, Mode=OneWay}" />
                 </StackPanel>
                 <ToggleSwitch
                     x:Name="HoldModeToggleSwitch"
                     Grid.Row="1"
                     Grid.Column="1"
                     Width="40"
-                    MinWidth="0"
                     HorizontalAlignment="Right"
-                    OffContent="{x:Null}"
-                    OnContent="{x:Null}" />
+                    AutomationProperties.Name="{x:Bind ViewModel.HoldModeName}"
+                    IsEnabled="{x:Bind ViewModel.ControlsEnabled, Mode=OneWay}"
+                    IsOn="{x:Bind ViewModel.HoldMode, Mode=TwoWay}"
+                    Style="{StaticResource CompactToggleSwitchStyle}" />
             </Grid>
         </Border>
 
@@ -143,9 +142,7 @@
             Grid.Row="3"
             Padding="12,6"
             Background="{ThemeResource LayerFillColorDefaultBrush}"
-            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-            BorderThickness="1"
-            CornerRadius="8">
+            Style="{StaticResource MainCardStyle}">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -162,10 +159,10 @@
                         VerticalAlignment="Center" />
                     <ToggleSwitch
                         x:Name="ClickingEnabledToggleSwitch"
-                        MinWidth="0"
-                        OffContent="{x:Null}"
-                        OnContent="{x:Null}"
-                        Toggled="OnClickingEnabledToggled" />
+                        AutomationProperties.Name="{x:Bind ViewModel.EnableClickingName}"
+                        IsOn="{x:Bind ViewModel.ClickingEnabled, Mode=TwoWay}"
+                        Style="{StaticResource CompactToggleSwitchStyle}"
+                        ToolTipService.ToolTip="{x:Bind ViewModel.ToggleHint, Mode=OneWay}" />
                 </StackPanel>
                 <StackPanel
                     Grid.Column="1"
@@ -176,11 +173,13 @@
                         x:Name="StatusIndicator"
                         Width="8"
                         Height="8"
-                        Fill="{ThemeResource SystemFillColorCriticalBrush}" />
+                        Fill="{x:Bind ViewModel.StatusBrush, Mode=OneWay}" />
                     <TextBlock
                         x:Name="StatusTextBlock"
                         VerticalAlignment="Center"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
+                        ToolTipService.ToolTip="{x:Bind ViewModel.StatusToolTip, Mode=OneWay}" />
                 </StackPanel>
             </Grid>
         </Border>

@@ -54,38 +54,14 @@
                                 SelectsOnInvoked="False">
                 <NavigationViewItem.Resources>
                     <ResourceDictionary>
-                        <ResourceDictionary.ThemeDictionaries>
-                            <ResourceDictionary x:Key="Default">
-                                <StaticResource x:Key="NavigationViewItemBackground" ResourceKey="AccentButtonBackground" />
-                                <StaticResource x:Key="NavigationViewItemBackgroundPointerOver" ResourceKey="AccentButtonBackgroundPointerOver" />
-                                <StaticResource x:Key="NavigationViewItemBackgroundPressed" ResourceKey="AccentButtonBackgroundPressed" />
-                                <StaticResource x:Key="NavigationViewItemBackgroundDisabled" ResourceKey="AccentButtonBackgroundDisabled" />
-                                <StaticResource x:Key="NavigationViewItemForeground" ResourceKey="AccentButtonForeground" />
-                                <StaticResource x:Key="NavigationViewItemForegroundPointerOver" ResourceKey="AccentButtonForegroundPointerOver" />
-                                <StaticResource x:Key="NavigationViewItemForegroundPressed" ResourceKey="AccentButtonForegroundPressed" />
-                                <StaticResource x:Key="NavigationViewItemForegroundDisabled" ResourceKey="AccentButtonForegroundDisabled" />
-                            </ResourceDictionary>
-                            <ResourceDictionary x:Key="Light">
-                                <StaticResource x:Key="NavigationViewItemBackground" ResourceKey="AccentButtonBackground" />
-                                <StaticResource x:Key="NavigationViewItemBackgroundPointerOver" ResourceKey="AccentButtonBackgroundPointerOver" />
-                                <StaticResource x:Key="NavigationViewItemBackgroundPressed" ResourceKey="AccentButtonBackgroundPressed" />
-                                <StaticResource x:Key="NavigationViewItemBackgroundDisabled" ResourceKey="AccentButtonBackgroundDisabled" />
-                                <StaticResource x:Key="NavigationViewItemForeground" ResourceKey="AccentButtonForeground" />
-                                <StaticResource x:Key="NavigationViewItemForegroundPointerOver" ResourceKey="AccentButtonForegroundPointerOver" />
-                                <StaticResource x:Key="NavigationViewItemForegroundPressed" ResourceKey="AccentButtonForegroundPressed" />
-                                <StaticResource x:Key="NavigationViewItemForegroundDisabled" ResourceKey="AccentButtonForegroundDisabled" />
-                            </ResourceDictionary>
-                            <ResourceDictionary x:Key="HighContrast">
-                                <StaticResource x:Key="NavigationViewItemBackground" ResourceKey="AccentButtonBackground" />
-                                <StaticResource x:Key="NavigationViewItemBackgroundPointerOver" ResourceKey="AccentButtonBackgroundPointerOver" />
-                                <StaticResource x:Key="NavigationViewItemBackgroundPressed" ResourceKey="AccentButtonBackgroundPressed" />
-                                <StaticResource x:Key="NavigationViewItemBackgroundDisabled" ResourceKey="AccentButtonBackgroundDisabled" />
-                                <StaticResource x:Key="NavigationViewItemForeground" ResourceKey="AccentButtonForeground" />
-                                <StaticResource x:Key="NavigationViewItemForegroundPointerOver" ResourceKey="AccentButtonForegroundPointerOver" />
-                                <StaticResource x:Key="NavigationViewItemForegroundPressed" ResourceKey="AccentButtonForegroundPressed" />
-                                <StaticResource x:Key="NavigationViewItemForegroundDisabled" ResourceKey="AccentButtonForegroundDisabled" />
-                            </ResourceDictionary>
-                        </ResourceDictionary.ThemeDictionaries>
+                        <StaticResource x:Key="NavigationViewItemBackground" ResourceKey="AccentButtonBackground" />
+                        <StaticResource x:Key="NavigationViewItemBackgroundPointerOver" ResourceKey="AccentButtonBackgroundPointerOver" />
+                        <StaticResource x:Key="NavigationViewItemBackgroundPressed" ResourceKey="AccentButtonBackgroundPressed" />
+                        <StaticResource x:Key="NavigationViewItemBackgroundDisabled" ResourceKey="AccentButtonBackgroundDisabled" />
+                        <StaticResource x:Key="NavigationViewItemForeground" ResourceKey="AccentButtonForeground" />
+                        <StaticResource x:Key="NavigationViewItemForegroundPointerOver" ResourceKey="AccentButtonForegroundPointerOver" />
+                        <StaticResource x:Key="NavigationViewItemForegroundPressed" ResourceKey="AccentButtonForegroundPressed" />
+                        <StaticResource x:Key="NavigationViewItemForegroundDisabled" ResourceKey="AccentButtonForegroundDisabled" />
                     </ResourceDictionary>
                 </NavigationViewItem.Resources>
                 <NavigationViewItem.Icon>

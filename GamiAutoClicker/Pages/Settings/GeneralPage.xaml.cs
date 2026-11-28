@@ -1,64 +1,105 @@
-using System.Linq;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using System;
+using System.ComponentModel;
+using System.Linq;
 using Windows.System;
 
 namespace GamiAutoClicker.Pages.Settings;
 
 internal sealed partial class GeneralPage : Page {
-	private bool _isSynchronizing;
+	private const double RestoreDefaultsBreakpoint = 470;
+	private const double TwoColumnsWidth = 590;
+
+	internal GeneralViewModel ViewModel { get; } = new();
 
 	public GeneralPage() {
 		InitializeComponent();
-		_isSynchronizing = true;
-		RefreshControls();
 	}
 
 	private void OnLoaded(object sender, RoutedEventArgs e) {
-        RefreshControls();
-        UpdateLayout(RootGrid.ActualWidth);
-    }
+		ViewModel.Refresh();
+		UpdateLayout(RootGrid.ActualWidth);
+	}
+
 	private void OnSizeChanged(object sender, SizeChangedEventArgs e) => UpdateLayout(e.NewSize.Width);
 
 	private void UpdateLayout(double width) {
-		RestoreDefaultsControl.IsExpanded = width >= RestoreDefaultsBreakpoint;
-		bool wide = width >= 590;
-		RightColumn.Width = new GridLength(wide ? 1 : 0, GridUnitType.Star);
-		Grid.SetColumn(LanguageCard, wide ? 1 : 0);
-		Grid.SetRow(LanguageCard, wide ? 0 : 1);
+		VisualStateManager.GoToState(this, width >= RestoreDefaultsBreakpoint ? "RestoreExpanded" : "RestoreCollapsed", false);
+		VisualStateManager.GoToState(this, width >= TwoColumnsWidth ? "TwoColumns" : "SingleColumn", false);
 	}
+}
 
-	private void RefreshControls() {
-		_isSynchronizing = true;
-		ToggleKeyComboBox.ItemsSource = GeneralSettings.Keys.Select(GeneralSettings.KeyLabel).ToArray();
-		HoldKeyComboBox.ItemsSource = GeneralSettings.Keys.Select(GeneralSettings.KeyLabel).ToArray();
-		LanguageComboBox.ItemsSource = Localization.Languages.Select(language => new ComboBoxItem {
-			Content = Localization.LanguageLabel(language),
-			Tag = language
-		}).ToArray();
-		ToggleKeyComboBox.SelectedIndex = System.Array.IndexOf(GeneralSettings.Keys, GeneralSettings.ToggleKey);
-		HoldKeyComboBox.SelectedIndex = System.Array.IndexOf(GeneralSettings.Keys, GeneralSettings.HoldKey);
-		LanguageComboBox.SelectedItem = LanguageComboBox.Items.OfType<ComboBoxItem>()
-			.FirstOrDefault(item => item.Tag is string language && language == GeneralSettings.Language);
-		_isSynchronizing = false;
-	}
+internal sealed class GeneralViewModel : INotifyPropertyChanged {
+	private bool _hasError;
+	private string _errorMessage = string.Empty;
 
-	private void OnSettingChanged(object sender, SelectionChangedEventArgs e) {
-		if (_isSynchronizing || ToggleKeyComboBox.SelectedIndex < 0 || HoldKeyComboBox.SelectedIndex < 0
-			|| LanguageComboBox.SelectedItem is not ComboBoxItem { Tag: string language }) {
-			return;
+	public event PropertyChangedEventHandler? PropertyChanged;
+
+	public string[] KeyLabels { get; } = GeneralSettings.Keys.Select(GeneralSettings.KeyLabel).ToArray();
+	public string[] LanguageLabels { get; } = Localization.Languages.Select(Localization.LanguageLabel).ToArray();
+
+	public int ToggleKeyIndex {
+		get => Array.IndexOf(GeneralSettings.Keys, GeneralSettings.ToggleKey);
+		set {
+			if ((uint)value >= GeneralSettings.Keys.Length) return;
+			VirtualKey key = GeneralSettings.Keys[value];
+			if (key == GeneralSettings.ToggleKey) return;
+			Apply(key, GeneralSettings.HoldKey, GeneralSettings.Language);
 		}
-
-		Apply(GeneralSettings.Keys[ToggleKeyComboBox.SelectedIndex], GeneralSettings.Keys[HoldKeyComboBox.SelectedIndex], language);
 	}
+
+	public int HoldKeyIndex {
+		get => Array.IndexOf(GeneralSettings.Keys, GeneralSettings.HoldKey);
+		set {
+			if ((uint)value >= GeneralSettings.Keys.Length) return;
+			VirtualKey key = GeneralSettings.Keys[value];
+			if (key == GeneralSettings.HoldKey) return;
+			Apply(GeneralSettings.ToggleKey, key, GeneralSettings.Language);
+		}
+	}
+
+	public int LanguageIndex {
+		get => Array.IndexOf(Localization.Languages, GeneralSettings.Language);
+		set {
+			if ((uint)value >= Localization.Languages.Length) return;
+			string language = Localization.Languages[value];
+			if (language == GeneralSettings.Language) return;
+			Apply(GeneralSettings.ToggleKey, GeneralSettings.HoldKey, language);
+		}
+	}
+
+	public bool HasError {
+		get => _hasError;
+		set {
+			if (_hasError == value) return;
+			_hasError = value;
+			OnPropertyChanged(nameof(HasError));
+		}
+	}
+
+	public string ErrorMessage {
+		get => _errorMessage;
+		private set {
+			if (_errorMessage == value) return;
+			_errorMessage = value;
+			OnPropertyChanged(nameof(ErrorMessage));
+		}
+	}
+
+	public void Refresh() => OnPropertyChanged(string.Empty);
+
+	public void RestoreDefaults() => Apply(VirtualKey.F8, VirtualKey.XButton1, "system");
 
 	private void Apply(VirtualKey toggle, VirtualKey hold, string language) {
-		ErrorInfo.IsOpen = !GeneralSettings.TryApply(toggle, hold, language, out string error);
-		ErrorInfo.Message = error;
-		RefreshControls();
+		bool applied = GeneralSettings.TryApply(toggle, hold, language, out string error);
+		ErrorMessage = error;
+		HasError = !applied;
+		OnPropertyChanged(nameof(ToggleKeyIndex));
+		OnPropertyChanged(nameof(HoldKeyIndex));
+		OnPropertyChanged(nameof(LanguageIndex));
 	}
 
-	private void OnRestoreDefaultsClick(object sender, RoutedEventArgs e) => Apply(VirtualKey.F8, VirtualKey.XButton1, "system");
-
-	private const double RestoreDefaultsBreakpoint = 470;
+	private void OnPropertyChanged(string propertyName) =>
+		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 }

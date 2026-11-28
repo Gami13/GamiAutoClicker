@@ -6,6 +6,31 @@
     xmlns:components="using:GamiAutoClicker.Components"
     Loaded="OnLoaded">
     <Grid x:Name="RootGrid" SizeChanged="OnSizeChanged">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="RestoreLabelStates">
+                <VisualState x:Name="RestoreCollapsed">
+                    <VisualState.Setters>
+                        <Setter Target="RestoreDefaultsControl.IsExpanded" Value="False" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="RestoreExpanded">
+                    <VisualState.Setters>
+                        <Setter Target="RestoreDefaultsControl.IsExpanded" Value="True" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <VisualStateGroup x:Name="ColumnLayoutStates">
+                <VisualState x:Name="SingleColumn" />
+                <VisualState x:Name="TwoColumns">
+                    <VisualState.Setters>
+                        <Setter Target="RightColumn.Width" Value="*" />
+                        <Setter Target="LanguageCard.(Grid.Column)" Value="1" />
+                        <Setter Target="LanguageCard.(Grid.Row)" Value="0" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -16,17 +41,20 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Spacing="2">
-                <TextBlock x:Name="Localized1" x:Uid="GeneralPage_Localized1" Style="{ThemeResource SubtitleTextBlockStyle}" />
                 <TextBlock
- x:Name="Localized2" x:Uid="GeneralPage_Localized2"                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Style="{ThemeResource CaptionTextBlockStyle}"
-                    TextWrapping="Wrap" />
+                    x:Name="Localized1"
+                    x:Uid="GeneralPage_Localized1"
+                    Style="{ThemeResource SubtitleTextBlockStyle}" />
+                <TextBlock
+                    x:Name="Localized2"
+                    x:Uid="GeneralPage_Localized2"
+                    Style="{StaticResource SettingsCaptionStyle}" />
             </StackPanel>
             <components:RestoreDefaultsButton
                 x:Name="RestoreDefaultsControl"
                 Grid.Column="1"
                 VerticalAlignment="Center"
-                Click="OnRestoreDefaultsClick" />
+                Click="{x:Bind ViewModel.RestoreDefaults}" />
         </Grid>
         <ScrollViewer
             Grid.Row="1"
@@ -36,6 +64,8 @@
                 <InfoBar
                     x:Name="ErrorInfo"
                     IsClosable="True"
+                    IsOpen="{x:Bind ViewModel.HasError, Mode=TwoWay}"
+                    Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
                     Severity="Error" />
                 <Grid ColumnSpacing="12" RowSpacing="12">
                     <Grid.ColumnDefinitions>
@@ -48,57 +78,62 @@
                     </Grid.RowDefinitions>
                     <StackPanel Style="{StaticResource CardStyle}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <FontIcon
-                                FontSize="18"
-                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                Glyph="&#xE765;" />
-                            <TextBlock x:Name="Localized3" x:Uid="GeneralPage_Localized3" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                            <FontIcon Glyph="&#xE765;" Style="{StaticResource SectionHeaderIconStyle}" />
+                            <TextBlock
+                                x:Name="Localized3"
+                                x:Uid="GeneralPage_Localized3"
+                                Style="{ThemeResource BodyStrongTextBlockStyle}" />
                         </StackPanel>
                         <TextBlock
- x:Name="Localized4" x:Uid="GeneralPage_Localized4"                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Style="{ThemeResource CaptionTextBlockStyle}"
-                            TextWrapping="Wrap" />
+                            x:Name="Localized4"
+                            x:Uid="GeneralPage_Localized4"
+                            Style="{StaticResource SettingsCaptionStyle}" />
                         <ComboBox
-                            x:Name="ToggleKeyComboBox" x:Uid="GeneralPage_ToggleKeyComboBox"
+                            x:Name="ToggleKeyComboBox"
+                            x:Uid="GeneralPage_ToggleKeyComboBox"
                             HorizontalAlignment="Stretch"
-                            SelectionChanged="OnSettingChanged" />
+                            ItemsSource="{x:Bind ViewModel.KeyLabels}"
+                            SelectedIndex="{x:Bind ViewModel.ToggleKeyIndex, Mode=TwoWay}" />
                         <TextBlock
- x:Name="Localized5" x:Uid="GeneralPage_Localized5"                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Style="{ThemeResource CaptionTextBlockStyle}"
-                            TextWrapping="Wrap" />
+                            x:Name="Localized5"
+                            x:Uid="GeneralPage_Localized5"
+                            Style="{StaticResource SettingsCaptionStyle}" />
                         <ComboBox
-                            x:Name="HoldKeyComboBox" x:Uid="GeneralPage_HoldKeyComboBox"
+                            x:Name="HoldKeyComboBox"
+                            x:Uid="GeneralPage_HoldKeyComboBox"
                             HorizontalAlignment="Stretch"
-                            SelectionChanged="OnSettingChanged" />
+                            ItemsSource="{x:Bind ViewModel.KeyLabels}"
+                            SelectedIndex="{x:Bind ViewModel.HoldKeyIndex, Mode=TwoWay}" />
                         <TextBlock
- x:Name="Localized6" x:Uid="GeneralPage_Localized6"                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Style="{ThemeResource CaptionTextBlockStyle}"
-                            TextWrapping="Wrap" />
+                            x:Name="Localized6"
+                            x:Uid="GeneralPage_Localized6"
+                            Style="{StaticResource SettingsCaptionStyle}" />
                         <TextBlock
- x:Name="Localized7" x:Uid="GeneralPage_Localized7"                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Style="{ThemeResource CaptionTextBlockStyle}"
-                            TextWrapping="Wrap" />
+                            x:Name="Localized7"
+                            x:Uid="GeneralPage_Localized7"
+                            Style="{StaticResource SettingsCaptionStyle}" />
                     </StackPanel>
                     <StackPanel
                         x:Name="LanguageCard"
                         Grid.Row="1"
                         Style="{StaticResource CardStyle}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <FontIcon
-                                FontSize="18"
-                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                Glyph="&#xF2B7;" />
-                            <TextBlock x:Name="Localized8" x:Uid="GeneralPage_Localized8" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                            <FontIcon Glyph="&#xF2B7;" Style="{StaticResource SectionHeaderIconStyle}" />
+                            <TextBlock
+                                x:Name="Localized8"
+                                x:Uid="GeneralPage_Localized8"
+                                Style="{ThemeResource BodyStrongTextBlockStyle}" />
                         </StackPanel>
                         <ComboBox
-                            x:Name="LanguageComboBox" x:Uid="GeneralPage_LanguageComboBox"
+                            x:Name="LanguageComboBox"
+                            x:Uid="GeneralPage_LanguageComboBox"
                             HorizontalAlignment="Stretch"
-                            SelectionChanged="OnSettingChanged">
-                        </ComboBox>
+                            ItemsSource="{x:Bind ViewModel.LanguageLabels}"
+                            SelectedIndex="{x:Bind ViewModel.LanguageIndex, Mode=TwoWay}" />
                         <TextBlock
- x:Name="Localized9" x:Uid="GeneralPage_Localized9"                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Style="{ThemeResource CaptionTextBlockStyle}"
-                            TextWrapping="Wrap" />
+                            x:Name="Localized9"
+                            x:Uid="GeneralPage_Localized9"
+                            Style="{StaticResource SettingsCaptionStyle}" />
                     </StackPanel>
                 </Grid>
             </StackPanel>

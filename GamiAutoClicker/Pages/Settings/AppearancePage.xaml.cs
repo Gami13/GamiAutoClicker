@@ -1,161 +1,146 @@
 using Gami;
-using System;
-using System.Linq;
-using GamiAutoClicker.Components;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using System;
+using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
+using System.Linq;
+using Windows.UI;
 
 namespace GamiAutoClicker.Pages.Settings;
 
 internal sealed partial class AppearancePage : Page {
+	private const double RestoreDefaultsBreakpoint = 470;
+	private const double TwoSettingsColumnsWidth = 590;
+	private const double TwoColorPickersWidth = 820;
 
-	private bool _isSynchronizing;
+	internal AppearanceViewModel ViewModel { get; } = new();
 
 	public AppearancePage() {
 		InitializeComponent();
-		RefreshLanguage();
-		RefreshControls(EasyWindows.Theme);
 	}
 
-    private void RefreshLanguage() {
-        _isSynchronizing = true;
-        BackdropMaterialComboBox.ItemsSource = Enum.GetValues<EasyWindows.BackdropMaterial>()
-            .Select(value => new ComboBoxItem { Content = FormatBackdropMaterial(value), Tag = value }).ToArray();
-        ThemeComboBox.ItemsSource = new[] { SystemBackdropTheme.Dark, SystemBackdropTheme.Light, SystemBackdropTheme.Default }
-            .Select(value => new ComboBoxItem { Content = Localization.Get(value.ToString()), Tag = value }).ToArray();
-        RefreshControls(EasyWindows.Theme);
-    }
+	private void OnRootGridLoaded(object sender, RoutedEventArgs e) => UpdateResponsiveLayout(RootGrid.ActualWidth);
 
-	private void OnRootGridLoaded(object sender, RoutedEventArgs e) {
-		UpdateResponsiveLayout(RootGrid.ActualWidth);
+	private void OnRootGridSizeChanged(object sender, SizeChangedEventArgs e) => UpdateResponsiveLayout(e.NewSize.Width);
+
+	private void UpdateResponsiveLayout(double width) {
+		VisualStateManager.GoToState(this, width >= RestoreDefaultsBreakpoint ? "RestoreExpanded" : "RestoreCollapsed", false);
+		VisualStateManager.GoToState(this, width >= TwoSettingsColumnsWidth ? "TwoColumns" : "SingleColumn", false);
+		VisualStateManager.GoToState(this, width >= TwoColorPickersWidth ? "SideBySideColorPickers" : "StackedColorPickers", false);
+	}
+}
+
+[SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Instance properties are required for INotifyPropertyChanged {x:Bind} notifications.")]
+internal sealed class AppearanceViewModel : INotifyPropertyChanged {
+	private static readonly EasyWindows.BackdropMaterial[] Materials = Enum.GetValues<EasyWindows.BackdropMaterial>();
+	private static readonly SystemBackdropTheme[] Themes = [
+		SystemBackdropTheme.Dark, SystemBackdropTheme.Light, SystemBackdropTheme.Default
+	];
+
+	public event PropertyChangedEventHandler? PropertyChanged;
+
+	public string[] MaterialLabels { get; } = Materials.Select(FormatBackdropMaterial).ToArray();
+	public string[] ThemeLabels { get; } = Themes.Select(value => Localization.Get(value.ToString())).ToArray();
+
+	public int SelectedMaterialIndex {
+		get => Math.Max(0, Array.IndexOf(Materials, EasyWindows.Theme.BackdropMaterial));
+		set {
+			if ((uint)value >= Materials.Length) return;
+			EasyWindows.BackdropMaterial material = Materials[value];
+			if (EasyWindows.Theme.BackdropMaterial == material) return;
+			EasyWindows.SetBackdropMaterial(material);
+			OnPropertyChanged(nameof(SelectedMaterialIndex));
+			OnPropertyChanged(nameof(PreviewMaterialText));
+		}
 	}
 
-	private void OnRootGridSizeChanged(object sender, SizeChangedEventArgs e) {
-		UpdateResponsiveLayout(e.NewSize.Width);
+	public int SelectedThemeIndex {
+		get => Math.Max(0, Array.IndexOf(Themes, EasyWindows.Theme.Theme));
+		set {
+			if ((uint)value >= Themes.Length) return;
+			SystemBackdropTheme theme = Themes[value];
+			if (EasyWindows.Theme.Theme == theme) return;
+			EasyWindows.ApplyTheme(theme);
+			OnPropertyChanged(nameof(SelectedThemeIndex));
+			OnPropertyChanged(nameof(PreviewThemeText));
+		}
 	}
 
-	private void OnMaterialChange(object sender, SelectionChangedEventArgs e) {
-		if (_isSynchronizing ||
-			BackdropMaterialComboBox.SelectedItem is not ComboBoxItem { Tag: EasyWindows.BackdropMaterial material }) return;
-
-		EasyWindows.SetBackdropMaterial(material);
-		UpdateAppearanceSummary(EasyWindows.Theme);
+	public bool ShouldOverride {
+		get => EasyWindows.Theme.ShouldOverride;
+		set {
+			if (EasyWindows.Theme.ShouldOverride == value) return;
+			EasyWindows.SetOverrides(value);
+			NotifyAllChanged();
+		}
 	}
 
-	private void OnThemeChange(object sender, SelectionChangedEventArgs e) {
-		if (_isSynchronizing || ThemeComboBox.SelectedItem is not ComboBoxItem { Tag: SystemBackdropTheme theme }) return;
+	public double AdvancedOpacity => EasyWindows.Theme.ShouldOverride ? 1.0 : 0.55;
 
-		EasyWindows.ApplyTheme(theme);
-		UpdateAppearanceSummary(EasyWindows.Theme);
+	public Color FallbackColor {
+		get => EasyWindows.Theme.FallbackColor;
+		set {
+			if (EasyWindows.Theme.FallbackColor == value) return;
+			EasyWindows.SetFallbackColor(value);
+			OnPropertyChanged(nameof(FallbackColor));
+		}
 	}
 
-	private void OnOverridesChange(object sender, RoutedEventArgs e) {
-		if (_isSynchronizing) return;
-
-		var toggleSwitch = (ToggleSwitch)sender;
-		EasyWindows.SetOverrides(toggleSwitch.IsOn);
-		RefreshControls(EasyWindows.Theme);
+	public Color TintColor {
+		get => EasyWindows.Theme.TintColor;
+		set {
+			if (EasyWindows.Theme.TintColor == value) return;
+			EasyWindows.SetTintColor(value);
+			OnPropertyChanged(nameof(TintColor));
+		}
 	}
 
-	private void OnFallbackColorChange(ColorPicker sender, ColorChangedEventArgs args) {
-		if (_isSynchronizing) return;
-
-		EasyWindows.SetFallbackColor(args.NewColor);
-	}
-	private void OnTintColorChange(ColorPicker sender, ColorChangedEventArgs args) {
-		if (_isSynchronizing) return;
-
-		EasyWindows.SetTintColor(args.NewColor);
-	}
-
-	private void OnTintOpacityChange(object sender, RoutedEventArgs e) {
-		if (_isSynchronizing || sender is not LabeledPercentageSlider slider) return;
-
-		EasyWindows.SetTintOpacity((float)slider.Percentage);
+	public double TintOpacity {
+		get => EasyWindows.Theme.TintOpacity;
+		set {
+			float clamped = (float)Math.Clamp(value, 0d, 1d);
+			if (EasyWindows.Theme.TintOpacity == clamped) return;
+			EasyWindows.SetTintOpacity(clamped);
+			OnPropertyChanged(nameof(TintOpacity));
+		}
 	}
 
-	private void OnLuminosityOpacityChange(object sender, RoutedEventArgs e) {
-		if (_isSynchronizing || sender is not LabeledPercentageSlider slider) return;
-
-		EasyWindows.SetLuminosityOpacity((float)slider.Percentage);
+	public double LuminosityOpacity {
+		get => EasyWindows.Theme.LuminosityOpacity;
+		set {
+			float clamped = (float)Math.Clamp(value, 0d, 1d);
+			if (EasyWindows.Theme.LuminosityOpacity == clamped) return;
+			EasyWindows.SetLuminosityOpacity(clamped);
+			OnPropertyChanged(nameof(LuminosityOpacity));
+		}
 	}
 
-	private void OnRestoreDefaultsClick(object sender, RoutedEventArgs e) {
+	public string PreviewMaterialText => FormatBackdropMaterial(EasyWindows.Theme.BackdropMaterial);
+
+	public string PreviewThemeText => EasyWindows.Theme.Theme switch {
+		SystemBackdropTheme.Default => Localization.Get("FollowsWindowscolormode"),
+		_ => Localization.Format("ColorModeSummary", Localization.Get(EasyWindows.Theme.Theme.ToString()))
+	};
+
+	public string PreviewOverrideText => EasyWindows.Theme.ShouldOverride
+		? Localization.Get("Customcolortuningisactive")
+		: Localization.Get("Usingsystemmaterialdefaults");
+
+	public void RestoreDefaults() {
 		EasyWindows.RestoreThemeDefaults();
-		RefreshControls(EasyWindows.Theme);
+		NotifyAllChanged();
 	}
 
-	private void RefreshControls(EasyWindows.ThemeSettings settings) {
-		_isSynchronizing = true;
-		try {
-			BackdropMaterialComboBox.SelectedItem = BackdropMaterialComboBox.Items.Cast<ComboBoxItem>().First(item => Equals(item.Tag, settings.BackdropMaterial));
-			ThemeComboBox.SelectedItem = ThemeComboBox.Items.Cast<ComboBoxItem>().First(item => Equals(item.Tag, settings.Theme));
-			OverrideDefaultsToggleSwitch.IsOn = settings.ShouldOverride;
-			FallbackColorPicker.Color = settings.FallbackColor;
-			TintColorPicker.Color = settings.TintColor;
-			TintOpacitySlider.Percentage = settings.TintOpacity;
-			LuminosityOpacitySlider.Percentage = settings.LuminosityOpacity;
-		}
-		finally {
-			_isSynchronizing = false;
-		}
+	private void NotifyAllChanged() => OnPropertyChanged(string.Empty);
 
-		UpdateAdvancedControlState(settings.ShouldOverride);
-		UpdateAppearanceSummary(settings);
-	}
-
-	private void UpdateAdvancedControlState(bool isEnabled) {
-		AdvancedControlsPanel.Opacity = isEnabled ? 1 : 0.55;
-		FallbackColorPicker.IsEnabled = isEnabled;
-		TintColorPicker.IsEnabled = isEnabled;
-		TintOpacitySlider.IsEnabled = isEnabled;
-		LuminosityOpacitySlider.IsEnabled = isEnabled;
-
-	}
-
-	private void UpdateAppearanceSummary(EasyWindows.ThemeSettings settings) {
-		PreviewMaterialText.Text = FormatBackdropMaterial(settings.BackdropMaterial);
-		PreviewThemeText.Text = settings.Theme switch {
-			SystemBackdropTheme.Default => Localization.Get("FollowsWindowscolormode"),
-			_ => Localization.Format("ColorModeSummary", Localization.Get(settings.Theme.ToString()))
-		};
-		PreviewOverrideText.Text = settings.ShouldOverride
-			? Localization.Get("Customcolortuningisactive")
-			: Localization.Get("Usingsystemmaterialdefaults");
-	}
+	private void OnPropertyChanged(string propertyName) =>
+		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 
 	private static string FormatBackdropMaterial(EasyWindows.BackdropMaterial material) => material switch {
 		EasyWindows.BackdropMaterial.MicaAlt => Localization.Get("MicaAlt"),
 		EasyWindows.BackdropMaterial.AcrylicThin => Localization.Get("ThinAcrylic"),
 		_ => Localization.Get(material.ToString())
 	};
-
-	private const double RestoreDefaultsBreakpoint = 470;
-	private const double TwoSettingsColumnsWidth = 590;
-	private const double TwoColorPickersWidth = 820;
-
-	private void UpdateResponsiveLayout(double width) {
-		RestoreDefaultsControl.IsExpanded = width >= RestoreDefaultsBreakpoint;
-		bool useTwoSettingsColumns = width >= TwoSettingsColumnsWidth;
-		SettingsRightColumn.Width = useTwoSettingsColumns
-			? new GridLength(1, GridUnitType.Star)
-			: new GridLength(0);
-		SettingsAdvancedRow.Height = useTwoSettingsColumns
-			? new GridLength(0)
-			: GridLength.Auto;
-		Grid.SetColumn(AdvancedTuningCard, useTwoSettingsColumns ? 1 : 0);
-		Grid.SetRow(AdvancedTuningCard, useTwoSettingsColumns ? 0 : 2);
-		Grid.SetRowSpan(AdvancedTuningCard, useTwoSettingsColumns ? 2 : 1);
-
-		bool useTwoColorPickers = width >= TwoColorPickersWidth;
-		TintColorColumn.Width = useTwoColorPickers
-			? new GridLength(1, GridUnitType.Star)
-			: new GridLength(0);
-		TintColorRow.Height = useTwoColorPickers
-			? new GridLength(0)
-			: GridLength.Auto;
-		Grid.SetColumn(TintColorPicker, useTwoColorPickers ? 1 : 0);
-		Grid.SetRow(TintColorPicker, useTwoColorPickers ? 0 : 1);
-	}
 }

@@ -13,18 +13,26 @@ namespace GamiAutoClicker.Components;
 internal sealed partial class ColorPickerFlyoutButton : UserControl {
 	private readonly SolidColorBrush _colorDisplayBrush = new();
 	private ElementTheme? _flyoutTheme;
+	private bool _isUpdatingColor;
+
+	public static readonly DependencyProperty ColorProperty =
+		DependencyProperty.Register(
+			nameof(Color),
+			typeof(Color),
+			typeof(ColorPickerFlyoutButton),
+			new PropertyMetadata(default(Color), OnColorPropertyChanged));
 
 	public Color Color {
-		get => ColorPickerControl.Color;
-		set => ColorPickerControl.Color = value;
+		get => (Color)GetValue(ColorProperty);
+		set => SetValue(ColorProperty, value);
 	}
 
 	public static readonly DependencyProperty HeaderProperty =
-	DependencyProperty.Register(
-		nameof(Header),
-		typeof(string),
-		typeof(ColorPickerFlyoutButton),
-		new PropertyMetadata("", OnHeaderChanged));
+		DependencyProperty.Register(
+			nameof(Header),
+			typeof(string),
+			typeof(ColorPickerFlyoutButton),
+			new PropertyMetadata(string.Empty, OnHeaderChanged));
 
 	public string Header {
 		get => (string)GetValue(HeaderProperty);
@@ -46,7 +54,7 @@ internal sealed partial class ColorPickerFlyoutButton : UserControl {
 		ColorPickerControl.ColorChanged += OnColorPickerColorChanged;
 		ColorPickerFlyout.Opening += OnFlyoutOpening;
 		EasyWindows.ThemeChanged += OnEasyWindowsThemeChanged;
-		UpdateColorDisplay(ColorPickerControl.Color);
+		SyncPickerFromProperty(Color);
 		UpdateHeader();
 		UpdateFlyoutTheme();
 	}
@@ -55,6 +63,25 @@ internal sealed partial class ColorPickerFlyoutButton : UserControl {
 		ColorPickerControl.ColorChanged -= OnColorPickerColorChanged;
 		ColorPickerFlyout.Opening -= OnFlyoutOpening;
 		EasyWindows.ThemeChanged -= OnEasyWindowsThemeChanged;
+	}
+
+	private static void OnColorPropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
+		if (d is ColorPickerFlyoutButton control && !control._isUpdatingColor) {
+			control.SyncPickerFromProperty((Color)e.NewValue);
+		}
+	}
+
+	private void SyncPickerFromProperty(Color color) {
+		_isUpdatingColor = true;
+		try {
+			if (ColorPickerControl != null && ColorPickerControl.Color != color) {
+				ColorPickerControl.Color = color;
+			}
+			UpdateColorDisplay(color);
+		}
+		finally {
+			_isUpdatingColor = false;
+		}
 	}
 
 	private void OnFlyoutOpening(object? sender, object e) {
@@ -87,7 +114,16 @@ internal sealed partial class ColorPickerFlyoutButton : UserControl {
 	}
 
 	private void OnColorPickerColorChanged(ColorPicker sender, ColorChangedEventArgs args) {
-		UpdateColorDisplay(args.NewColor);
+		if (_isUpdatingColor) return;
+
+		_isUpdatingColor = true;
+		try {
+			Color = args.NewColor;
+			UpdateColorDisplay(args.NewColor);
+		}
+		finally {
+			_isUpdatingColor = false;
+		}
 	}
 
 	private void UpdateColorDisplay(Color color) {
@@ -106,7 +142,7 @@ internal sealed partial class ColorPickerFlyoutButton : UserControl {
 	}
 
 	private void UpdateHeader() {
-		if (ColorPickerControl != null) UpdateColorDisplay(ColorPickerControl.Color);
+		UpdateColorDisplay(Color);
 		if (HeaderText != null) {
 			HeaderText.Text = Header;
 			if (string.IsNullOrEmpty(Header)) {
