@@ -1,6 +1,5 @@
 using System;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 using Microsoft.Windows.ApplicationModel.Resources;
 using Microsoft.Windows.Globalization;
@@ -9,11 +8,8 @@ using Windows.System.UserProfile;
 namespace GamiAutoClicker;
 
 internal static class Localization {
-	private static readonly string PreferencePath = Path.Combine(
-		Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GamiAutoClicker", "language.txt");
-
 	public static readonly string[] Languages = ["system", .. SupportedLanguages.Tags];
-	public static string Preference { get; private set; } = LoadPreference();
+	public static string Preference { get; private set; } = "system";
 	public static CultureInfo Culture { get; private set; } = ResolveCulture(Preference);
 	public static event Action? Changed;
 
@@ -51,14 +47,6 @@ internal static class Localization {
 		_resourceLoader = null;
 		Changed?.Invoke();
 		return true;
-	}
-
-	private static string LoadPreference() {
-		try {
-			string value = File.ReadAllText(PreferencePath).Trim();
-			return Languages.Contains(value) ? value : "system";
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { return "system"; }
 	}
 
 	private static CultureInfo ResolveCulture(string language) {

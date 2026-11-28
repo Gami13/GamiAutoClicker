@@ -22,8 +22,6 @@ internal static class SettingsStore {
 	private static SettingsData? _persisted;
 
 	internal static void Load() {
-		// Retain preferences from older versions until the first explicit Save.
-		ThemeSettingsStore.Load();
 		if (File.Exists(FilePath)) {
 			try {
 				using FileStream stream = File.OpenRead(FilePath);

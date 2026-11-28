@@ -1,7 +1,7 @@
 # Localization and content reload
 
-The app supports Follow Windows, English, and Polski. The preference is saved to
-`%LOCALAPPDATA%\GamiAutoClicker\language.txt`, including in unpackaged builds.
+The app supports Follow Windows, English, and Polski. The preference is saved in
+`%LOCALAPPDATA%\GamiAutoClicker\settings.bin`, including in unpackaged builds.
 Invalid or unreadable preferences use Follow Windows.
 
 Static XAML text uses native `x:Uid`:
