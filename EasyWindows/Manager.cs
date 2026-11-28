@@ -108,22 +108,10 @@ public static partial class EasyWindows {
 
 	public static void ApplyTheme(ThemeSettings settings) {
 		ArgumentNullException.ThrowIfNull(settings);
-		if (!Enum.IsDefined(settings.BackdropMaterial)) {
-			throw new ArgumentOutOfRangeException(nameof(settings), settings.BackdropMaterial, "Unsupported backdrop material.");
-		}
-		if (!Enum.IsDefined(settings.ColorMode)) {
-			throw new ArgumentOutOfRangeException(nameof(settings), settings.ColorMode, "Unsupported color mode.");
-		}
-
 		ThemeSettings previous = Theme;
 		if (settings == previous) return;
 
-		bool customValuesChanged =
-			settings.FallbackColor != previous.FallbackColor ||
-			settings.TintColor != previous.TintColor ||
-			settings.TintOpacity != previous.TintOpacity ||
-			settings.LuminosityOpacity != previous.LuminosityOpacity;
-
+		bool customValuesChanged = !settings.HasSameBackdropValues(previous);
 		bool colorModeChanged = settings.ColorMode != previous.ColorMode;
 		bool adapterChanged = settings.BackdropMaterial != previous.BackdropMaterial || settings.ShouldOverride != previous.ShouldOverride;
 

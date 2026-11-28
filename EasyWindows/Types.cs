@@ -30,8 +30,14 @@ public static partial class EasyWindows {
 	public sealed record ThemeSettings {
 		public static ThemeSettings Default { get; } = new();
 
-		public BackdropMaterial BackdropMaterial { get; init; } = BackdropMaterial.Acrylic;
-		public SystemBackdropTheme ColorMode { get; init; } = SystemBackdropTheme.Default;
+		public BackdropMaterial BackdropMaterial {
+			get;
+			init => field = Enum.IsDefined(value) ? value : field;
+		} = BackdropMaterial.Acrylic;
+		public SystemBackdropTheme ColorMode {
+			get;
+			init => field = Enum.IsDefined(value) ? value : field;
+		} = SystemBackdropTheme.Default;
 		public bool ShouldOverride { get; init; }
 		public Color FallbackColor { get; init; } = Colors.White;
 		public Color TintColor { get; init; } = Colors.White;
@@ -49,6 +55,12 @@ public static partial class EasyWindows {
 			SystemBackdropTheme.Dark => ElementTheme.Dark,
 			_ => ElementTheme.Default
 		};
+
+		internal bool HasSameBackdropValues(ThemeSettings other) =>
+			FallbackColor == other.FallbackColor &&
+			TintColor == other.TintColor &&
+			TintOpacity == other.TintOpacity &&
+			LuminosityOpacity == other.LuminosityOpacity;
 	}
 
 	[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Consumers intentionally use the cohesive EasyWindows.WindowOptions API.")]

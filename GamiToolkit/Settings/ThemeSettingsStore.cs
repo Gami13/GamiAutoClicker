@@ -49,19 +49,15 @@ public static class ThemeSettingsStore {
 		File.Move(temporary, FilePath, true);
 	}
 
-	public static void Apply(ThemeSettingsData data) {
-		var material = (EasyWindows.BackdropMaterial)data.BackdropMaterial;
-		var colorMode = (SystemBackdropTheme)data.Theme;
-		EasyWindows.UpdateTheme(current => current with {
-			BackdropMaterial = Enum.IsDefined(material) ? material : current.BackdropMaterial,
-			ColorMode = Enum.IsDefined(colorMode) ? colorMode : current.ColorMode,
-			ShouldOverride = data.ShouldOverride,
-			FallbackColor = ToColor(data.FallbackColor),
-			TintColor = ToColor(data.TintColor),
-			TintOpacity = data.TintOpacity,
-			LuminosityOpacity = data.LuminosityOpacity
-		});
-	}
+	public static void Apply(ThemeSettingsData data) => EasyWindows.UpdateTheme(current => current with {
+		BackdropMaterial = (EasyWindows.BackdropMaterial)data.BackdropMaterial,
+		ColorMode = (SystemBackdropTheme)data.Theme,
+		ShouldOverride = data.ShouldOverride,
+		FallbackColor = ToColor(data.FallbackColor),
+		TintColor = ToColor(data.TintColor),
+		TintOpacity = data.TintOpacity,
+		LuminosityOpacity = data.LuminosityOpacity
+	});
 
 	public static ThemeSettingsData FromCurrentTheme() => new() {
 		BackdropMaterial = (int)EasyWindows.Theme.BackdropMaterial,
