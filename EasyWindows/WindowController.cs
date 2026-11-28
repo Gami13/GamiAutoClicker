@@ -12,41 +12,40 @@ public static partial class EasyWindows {
 
 
 
-		private readonly object _windowKey;
-		private readonly SystemBackdropConfiguration _backdropConfig;
-		private readonly TitleBar _topWindowBar;
-		private readonly ContentControl _contentHost;
+		private readonly object windowKey;
+		private readonly WindowOptionsBase options;
+		private readonly SystemBackdropConfiguration backdropConfig;
+		private readonly TitleBar topWindowBar;
+		private readonly ContentControl contentHost;
 		public IBackdropAdapter? Adapter { get; private set; }
-		private bool _disposed;
-		private bool _windowClosed;
+		private bool disposed;
+		private bool windowClosed;
 
 		public Microsoft.UI.Xaml.Window Window { get; }
 
 
-		internal static WindowController Register(Microsoft.UI.Xaml.Window window, object windowKey) {
-			var controller = new WindowController(window, windowKey);
+		internal static WindowController Register(Microsoft.UI.Xaml.Window window, object windowKey, WindowOptionsBase options) {
+			var controller = new WindowController(window, windowKey, options);
 			WindowControllers[windowKey] = controller;
 			return controller;
 		}
 
-		private WindowController(Window window, object windowKey) {
-			if (!WindowConfigs.TryGetValue(windowKey, out WindowOptionsBase? options)) {
-				throw new ArgumentException($"Window options for {windowKey} not found.");
-			}
-			_windowKey = windowKey;
+		private WindowController(Window window, object windowKey, WindowOptionsBase options) {
+			this.windowKey = windowKey;
+			this.options = options;
 			Window = window;
 
 			WindowsSystemDispatcherQueueHelper.EnsureWindowsSystemDispatcherQueueController();
 
-			_topWindowBar = new TitleBar(windowKey);
+			topWindowBar = new TitleBar(Window.AppWindow, options);
 			RefreshText();
-			_contentHost = new ContentControl {
+			contentHost = new ContentControl {
 				HorizontalContentAlignment = HorizontalAlignment.Stretch,
 				VerticalContentAlignment = VerticalAlignment.Stretch
 			};
-			Grid root = CreateRoot(window, _topWindowBar, _contentHost);
+			Grid root = CreateRoot(window, topWindowBar, contentHost);
 
-			_backdropConfig = new SystemBackdropConfiguration { IsInputActive = true };
+			backdropConfig = new SystemBackdropConfiguration { IsInputActive = true };
 			SetTheme();
 
 			CreateAdapter();
@@ -83,9 +82,8 @@ public static partial class EasyWindows {
 		}
 
 		internal void RefreshText() {
-			WindowOptionsBase options = GetWindowOptions(_windowKey);
 			Window.Title = options.Title.Resolve();
-			_topWindowBar.RefreshText();
+			topWindowBar.RefreshText();
 		}
 
 		internal void ValidateReload() {
@@ -95,13 +93,13 @@ public static partial class EasyWindows {
 
 		internal void ReloadContent() {
 			ValidateReload();
-			if (_disposed) return;
-			UIElement replacement = GetWindowOptions(_windowKey).CreateContent()
+			if (disposed) return;
+			UIElement replacement = options.CreateContent()
 				?? throw new InvalidOperationException("ContentFactory must return fresh content.");
-			object previous = _contentHost.Content;
+			object previous = contentHost.Content;
 			if (ReferenceEquals(previous, replacement))
 				throw new InvalidOperationException("ContentFactory must return a new content instance on every call.");
-			_contentHost.Content = replacement;
+			contentHost.Content = replacement;
 			(previous as IDisposable)?.Dispose();
 			RefreshText();
 		}
@@ -127,10 +125,10 @@ public static partial class EasyWindows {
 
 		public void CreateAdapter() {
 			IBackdropAdapter? replacement = Theme.BackdropMaterial switch {
-				BackdropMaterial.Mica when MicaController.IsSupported() => new MicaAdapter(Window, _backdropConfig, MicaKind.Base),
-				BackdropMaterial.MicaAlt when MicaController.IsSupported() => new MicaAdapter(Window, _backdropConfig, MicaKind.BaseAlt),
-				BackdropMaterial.Acrylic when DesktopAcrylicController.IsSupported() => new AcrylicAdapter(Window, _backdropConfig, DesktopAcrylicKind.Base),
-				BackdropMaterial.AcrylicThin when DesktopAcrylicController.IsSupported() => new AcrylicAdapter(Window, _backdropConfig, DesktopAcrylicKind.Thin),
+				BackdropMaterial.Mica when MicaController.IsSupported() => new MicaAdapter(Window, backdropConfig, MicaKind.Base),
+				BackdropMaterial.MicaAlt when MicaController.IsSupported() => new MicaAdapter(Window, backdropConfig, MicaKind.BaseAlt),
+				BackdropMaterial.Acrylic when DesktopAcrylicController.IsSupported() => new AcrylicAdapter(Window, backdropConfig, DesktopAcrylicKind.Base),
+				BackdropMaterial.AcrylicThin when DesktopAcrylicController.IsSupported() => new AcrylicAdapter(Window, backdropConfig, DesktopAcrylicKind.Thin),
 				_ => null
 			};
 
@@ -158,7 +156,7 @@ public static partial class EasyWindows {
 					root.RequestedTheme = requestedTheme;
 				}
 
-				_backdropConfig.Theme = root.ActualTheme switch {
+				backdropConfig.Theme = root.ActualTheme switch {
 					ElementTheme.Dark => SystemBackdropTheme.Dark,
 					ElementTheme.Light => SystemBackdropTheme.Light,
 					_ => SystemBackdropTheme.Default
@@ -171,8 +169,8 @@ public static partial class EasyWindows {
 
 		private void OnActivated(object sender, WindowActivatedEventArgs args) {
 			bool isActive = args.WindowActivationState != WindowActivationState.Deactivated;
-			_backdropConfig.IsInputActive = isActive;
-			_topWindowBar.SetActive(isActive);
+			backdropConfig.IsInputActive = isActive;
+			topWindowBar.SetActive(isActive);
 		}
 
 		private void OnThemeChanged(FrameworkElement sender, object args) {
@@ -180,31 +178,31 @@ public static partial class EasyWindows {
 		}
 
 		private void OnClosed(object sender, WindowEventArgs args) {
-			_windowClosed = true;
+			windowClosed = true;
 			DisposeCore();
-			GetWindowOptions(_windowKey).Closed?.Invoke();
+			options.Closed?.Invoke();
 		}
 
 		public void Dispose() {
-			if (_disposed) {
+			if (disposed) {
 				return;
 			}
 
 			DisposeCore();
 
-			if (!_windowClosed) {
+			if (!windowClosed) {
 				Window.Close();
 			}
 		}
 
 		private void DisposeCore() {
-			if (_disposed) {
+			if (disposed) {
 				return;
 			}
 
-			_disposed = true;
-			(_contentHost.Content as IDisposable)?.Dispose();
-			_contentHost.Content = null;
+			disposed = true;
+			(contentHost.Content as IDisposable)?.Dispose();
+			contentHost.Content = null;
 
 			Window.Activated -= OnActivated;
 			Window.Closed -= OnClosed;
@@ -214,7 +212,7 @@ public static partial class EasyWindows {
 			Adapter?.Dispose();
 			Adapter = null;
 
-			WindowControllers.Remove(_windowKey);
+			WindowControllers.Remove(windowKey);
 		}
 	}
 }

@@ -7,8 +7,8 @@ using Windows.System;
 namespace GamiAutoClicker.Pages.Settings;
 
 internal sealed partial class GeneralPage : Page {
-	private const double RestoreDefaultsBreakpoint = 470;
-	private const double TwoColumnsWidth = 590;
+	private const double restoreDefaultsBreakpoint = 470;
+	private const double twoColumnsWidth = 590;
 
 	internal GeneralViewModel ViewModel { get; } = new();
 
@@ -24,17 +24,17 @@ internal sealed partial class GeneralPage : Page {
 	private void OnSizeChanged(object sender, SizeChangedEventArgs e) => UpdateLayout(e.NewSize.Width);
 
 	private void UpdateLayout(double width) {
-		VisualStateManager.GoToState(this, width >= RestoreDefaultsBreakpoint ? "RestoreExpanded" : "RestoreCollapsed", false);
-		VisualStateManager.GoToState(this, width >= TwoColumnsWidth ? "TwoColumns" : "SingleColumn", false);
+		VisualStateManager.GoToState(this, width >= restoreDefaultsBreakpoint ? "RestoreExpanded" : "RestoreCollapsed", false);
+		VisualStateManager.GoToState(this, width >= twoColumnsWidth ? "TwoColumns" : "SingleColumn", false);
 	}
 }
 
-internal sealed class GeneralViewModel : ObservableObject {
-	private bool _hasError;
-	private string _errorMessage = string.Empty;
+internal sealed partial class GeneralViewModel : ObservableObject {
+	private bool hasError;
+	private string errorMessage = string.Empty;
 
-	public string[] KeyLabels { get; } = GeneralSettings.Keys.Select(GeneralSettings.KeyLabel).ToArray();
-	public string[] LanguageLabels { get; } = Localization.Languages.Select(Localization.LanguageLabel).ToArray();
+	public string[] KeyLabels { get; } = [.. GeneralSettings.Keys.Select(GeneralSettings.KeyLabel)];
+	public string[] LanguageLabels { get; } = [.. Localization.Languages.Select(Localization.LanguageLabel)];
 
 	public int ToggleKeyIndex {
 		get => Array.IndexOf(GeneralSettings.Keys, GeneralSettings.ToggleKey);
@@ -67,13 +67,13 @@ internal sealed class GeneralViewModel : ObservableObject {
 	}
 
 	public bool HasError {
-		get => _hasError;
-		set => SetProperty(ref _hasError, value);
+		get => hasError;
+		set => SetProperty(ref hasError, value);
 	}
 
 	public string ErrorMessage {
-		get => _errorMessage;
-		private set => SetProperty(ref _errorMessage, value);
+		get => errorMessage;
+		private set => SetProperty(ref errorMessage, value);
 	}
 
 	public void Refresh() => NotifyAllChanged();

@@ -1,5 +1,4 @@
 using Microsoft.UI.Composition.SystemBackdrops;
-using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using System;
 using System.Collections.Generic;
@@ -11,7 +10,6 @@ using Windows.UI;
 namespace Gami;
 
 public static partial class EasyWindows {
-	[SuppressMessage("Design", "CA1515:Consider making public types internal", Justification = "Will be extracted to separate package")]
 	public static ThemeSettings Theme { get; private set; } = ThemeSettings.Default;
 
 	private static Dictionary<object, WindowController> WindowControllers { get; } = new();
@@ -27,7 +25,6 @@ public static partial class EasyWindows {
 		Custom
 	}
 
-	[SuppressMessage("Design", "CA1515:Consider making public types internal", Justification = "Will be extracted to separate package")]
 	public static event EventHandler? ThemeChanged;
 
 	public static void RegisterWindow(object key, WindowOptionsBase options) {
@@ -41,7 +38,7 @@ public static partial class EasyWindows {
 
 	public static bool IsWindowOpen(object key) => WindowControllers.ContainsKey(key);
 
-	private static bool _isReloading;
+	private static bool isReloading;
 
 	/// <summary>
 	/// Recreates content in every open window using its registered factory.
@@ -49,27 +46,14 @@ public static partial class EasyWindows {
 	/// content initializes its own state. Closed windows remain closed.
 	/// </summary>
 	public static void ReloadAllWindows() {
-		if (_isReloading) throw new InvalidOperationException("Window reload is already in progress.");
+		if (isReloading) throw new InvalidOperationException("Window reload is already in progress.");
 		WindowController[] controllers = WindowControllers.Values.ToArray();
 		foreach (WindowController controller in controllers) controller.ValidateReload();
-		_isReloading = true;
+		isReloading = true;
 		try {
 			foreach (WindowController controller in controllers) controller.ReloadContent();
 		}
-		finally { _isReloading = false; }
-	}
-
-	internal static AppWindow GetAppWindow(object key) {
-		Window? window = WindowControllers.TryGetValue(key, out WindowController? controller) ? controller.Window : null;
-		if (window == null) throw new InvalidOperationException($"Window {key} not created.");
-		return window.AppWindow;
-	}
-
-	internal static WindowOptionsBase GetWindowOptions(object key) {
-		if (!WindowConfigs.TryGetValue(key, out WindowOptionsBase? options)) {
-			throw new ArgumentException($"Window options {key} not registered.", nameof(key));
-		}
-		return options;
+		finally { isReloading = false; }
 	}
 
 	private static void ApplyToAllWindowControllers(Action<WindowController> action) {
@@ -90,17 +74,17 @@ public static partial class EasyWindows {
 	private static void NotifyThemeChanged() => ThemeChanged?.Invoke(null, EventArgs.Empty);
 
 	public static void OpenWindow(object key) {
-		if (!WindowConfigs.TryGetValue(key, out WindowOptionsBase? options)) {
-			throw new ArgumentException($"Window options for {key} not found.");
-		}
 		if (WindowControllers.TryGetValue(key, out WindowController? controller)) {
 			controller.Window.Activate();
 			controller.Window.AppWindow.MoveInZOrderAtTop();
 			return;
 		}
+		if (!WindowConfigs.TryGetValue(key, out WindowOptionsBase? options)) {
+			throw new ArgumentException($"Window options for {key} not found.", nameof(key));
+		}
 
 		Window window = new();
-		_ = WindowController.Register(window, key);
+		_ = WindowController.Register(window, key, options);
 		CaptureSystemBackdropDefaults();
 
 		window.Activate();

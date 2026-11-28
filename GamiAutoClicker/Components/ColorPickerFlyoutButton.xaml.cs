@@ -11,9 +11,9 @@ using EasyWindows = Gami.EasyWindows;
 namespace GamiAutoClicker.Components;
 
 internal sealed partial class ColorPickerFlyoutButton : UserControl {
-	private readonly SolidColorBrush _colorDisplayBrush = new();
-	private ElementTheme? _flyoutTheme;
-	private bool _isUpdatingColor;
+	private readonly SolidColorBrush colorDisplayBrush = new();
+	private ElementTheme? flyoutTheme;
+	private bool isUpdatingColor;
 
 	public static readonly DependencyProperty ColorProperty =
 		DependencyProperty.Register(
@@ -66,13 +66,13 @@ internal sealed partial class ColorPickerFlyoutButton : UserControl {
 	}
 
 	private static void OnColorPropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
-		if (d is ColorPickerFlyoutButton control && !control._isUpdatingColor) {
+		if (d is ColorPickerFlyoutButton control && !control.isUpdatingColor) {
 			control.SyncPickerFromProperty((Color)e.NewValue);
 		}
 	}
 
 	private void SyncPickerFromProperty(Color color) {
-		_isUpdatingColor = true;
+		isUpdatingColor = true;
 		try {
 			if (ColorPickerControl != null && ColorPickerControl.Color != color) {
 				ColorPickerControl.Color = color;
@@ -80,7 +80,7 @@ internal sealed partial class ColorPickerFlyoutButton : UserControl {
 			UpdateColorDisplay(color);
 		}
 		finally {
-			_isUpdatingColor = false;
+			isUpdatingColor = false;
 		}
 	}
 
@@ -95,11 +95,11 @@ internal sealed partial class ColorPickerFlyoutButton : UserControl {
 	private void UpdateFlyoutTheme() {
 		ElementTheme elementTheme = EasyWindows.Theme.ElementTheme;
 
-		if (_flyoutTheme == elementTheme) return;
+		if (flyoutTheme == elementTheme) return;
 
 		if (ColorPickerFlyout?.Content is FrameworkElement contentElement) {
 			contentElement.RequestedTheme = elementTheme;
-			_flyoutTheme = elementTheme;
+			flyoutTheme = elementTheme;
 		}
 	}
 
@@ -110,15 +110,15 @@ internal sealed partial class ColorPickerFlyoutButton : UserControl {
 	}
 
 	private void OnColorPickerColorChanged(ColorPicker sender, ColorChangedEventArgs args) {
-		if (_isUpdatingColor) return;
+		if (isUpdatingColor) return;
 
-		_isUpdatingColor = true;
+		isUpdatingColor = true;
 		try {
 			Color = args.NewColor;
 			UpdateColorDisplay(args.NewColor);
 		}
 		finally {
-			_isUpdatingColor = false;
+			isUpdatingColor = false;
 		}
 	}
 
@@ -126,8 +126,8 @@ internal sealed partial class ColorPickerFlyoutButton : UserControl {
 		var formattedColor = FormatColor(color);
 
 		if (ColorDisplayFill != null) {
-			_colorDisplayBrush.Color = color;
-			ColorDisplayFill.Fill = _colorDisplayBrush;
+			colorDisplayBrush.Color = color;
+			ColorDisplayFill.Fill = colorDisplayBrush;
 		}
 		if (ColorValueText != null) {
 			ColorValueText.Text = formattedColor;

@@ -17,9 +17,9 @@ namespace GamiAutoClicker {
 	[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "Main window closure cancels, awaits and disposes the application clicking lifetime.")]
 	[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1515", Justification = "WinUI XAML generates a public partial App class.")]
 	public partial class App : Application {
-		private readonly ClickEngine _engine = new();
-		private readonly System.Threading.CancellationTokenSource _clickingCancellation = new();
-		private System.Threading.Tasks.Task? _clickingTask;
+		private readonly ClickEngine engine = new();
+		private readonly System.Threading.CancellationTokenSource clickingCancellation = new();
+		private System.Threading.Tasks.Task? clickingTask;
 		/// <summary>
 		/// Initializes the singleton application object.  This is the first line of authored code
 		/// executed, and as such is the logical equivalent of main() or WinMain().
@@ -32,12 +32,12 @@ namespace GamiAutoClicker {
                 System.IO.Path.Combine(System.AppContext.BaseDirectory, "reload-verification.txt"), "FAIL: " + args.Exception);
 #endif
 			SettingsStore.Load();
-			_engine.ToggleKey = GeneralSettings.ToggleKey;
-			_engine.HoldKey = GeneralSettings.HoldKey;
+			engine.ToggleKey = GeneralSettings.ToggleKey;
+			engine.HoldKey = GeneralSettings.HoldKey;
 			Localization.Initialize();
 			InitializeComponent();
 			EasyWindows.RegisterWindow(WindowKey.Main, new EasyWindows.WindowOptions {
-				ContentFactory = () => new MainPage(_engine),
+				ContentFactory = () => new MainPage(engine),
 				Closed = OnMainWindowClosed,
 				PresenterKind = AppWindowPresenterKind.Default,
 				Title = "Gami's AutoClicker",
@@ -70,10 +70,10 @@ namespace GamiAutoClicker {
 
 				DefaultPosition = new PointInt32(200, 200)
 			});
-            // Defer replacement until the language ComboBox's SelectionChanged finishes
-            // and GeneralSettings has committed the rest of the settings.
-            Localization.Changed += () => Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()
-                .TryEnqueue(EasyWindows.ReloadAllWindows);
+			// Defer replacement until the language ComboBox's SelectionChanged finishes
+			// and GeneralSettings has committed the rest of the settings.
+			Localization.Changed += () => Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()
+				.TryEnqueue(EasyWindows.ReloadAllWindows);
 		}
 
 		/// <summary>
@@ -82,7 +82,7 @@ namespace GamiAutoClicker {
 		/// <param name="args">Details about the launch request and process.</param>
 		protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args) {
 			EasyWindows.OpenWindow(WindowKey.Main);
-			_clickingTask = _engine.RunAsync(_clickingCancellation.Token);
+			clickingTask = engine.RunAsync(clickingCancellation.Token);
 #if PERF_BENCHMARK
             string? benchmarkScenario = System.Environment.GetEnvironmentVariable("GAMI_PERF_SCENARIO");
             if (benchmarkScenario == "settings") EasyWindows.OpenWindow(WindowKey.Settings);
@@ -93,13 +93,13 @@ namespace GamiAutoClicker {
 #if RELOAD_VERIFICATION
             _ = ReloadVerification.RunAsync(_engine);
 #endif
-			
+
 		}
 
 		private async void OnMainWindowClosed() {
-			_clickingCancellation.Cancel();
-			if (_clickingTask is not null) await _clickingTask.ConfigureAwait(true);
-			_clickingCancellation.Dispose();
+			clickingCancellation.Cancel();
+			if (clickingTask is not null) await clickingTask.ConfigureAwait(true);
+			clickingCancellation.Dispose();
 			Exit();
 		}
 	}

@@ -21,23 +21,23 @@ public static partial class EasyWindows {
 
 	[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Consumers intentionally use the cohesive EasyWindows.WindowTitle API.")]
 	public readonly record struct WindowTitle {
-		private readonly string? _staticTitle;
-		private readonly Func<string>? _provider;
+		private readonly string? staticTitle;
+		private readonly Func<string>? provider;
 
 		public WindowTitle(string title) {
 			ArgumentNullException.ThrowIfNull(title);
-			_staticTitle = title;
+			staticTitle = title;
 		}
 
 		public WindowTitle(Func<string> provider) {
 			ArgumentNullException.ThrowIfNull(provider);
-			_provider = provider;
+			this.provider = provider;
 		}
 
 		public static WindowTitle FromString(string title) => new(title);
 		public static WindowTitle Dynamic(Func<string> provider) => new(provider);
 
-		public string Resolve() => _provider?.Invoke() ?? _staticTitle ?? string.Empty;
+		public string Resolve() => provider?.Invoke() ?? staticTitle ?? string.Empty;
 
 		public static implicit operator WindowTitle(string title) => new(title);
 	}

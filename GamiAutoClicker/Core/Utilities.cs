@@ -8,8 +8,8 @@ using Windows.UI;
 namespace GamiAutoClicker;
 
 internal static class Utilities {
-	private const int CheckerSize = 4;
-	private static readonly Dictionary<(int Width, int Height, Color Color), ImageBrush> CheckeredBrushCache = new();
+	private const int checkerSize = 4;
+	private static readonly Dictionary<(int Width, int Height, Color Color), ImageBrush> checkeredBrushCache = [];
 
 	internal static readonly Color CheckerBackgroundColor = Color.FromArgb(0x19, 0x80, 0x80, 0x80);
 
@@ -17,7 +17,7 @@ internal static class Utilities {
 		if (width <= 0 || height <= 0) return null;
 
 		var key = (width, height, checkerColor);
-		if (CheckeredBrushCache.TryGetValue(key, out ImageBrush? cached)) return cached;
+		if (checkeredBrushCache.TryGetValue(key, out ImageBrush? cached)) return cached;
 
 		byte[] pixels = CreateCheckeredPixels(width, height, checkerColor);
 		var writableBitmap = new WriteableBitmap(width, height);
@@ -29,7 +29,7 @@ internal static class Utilities {
 			ImageSource = writableBitmap,
 			Stretch = Stretch.None
 		};
-		CheckeredBrushCache[key] = brush;
+		checkeredBrushCache[key] = brush;
 		return brush;
 	}
 
@@ -42,9 +42,9 @@ internal static class Utilities {
 
 		int offset = 0;
 		for (int y = 0; y < height; y++) {
-			int yTile = y / CheckerSize;
+			int yTile = y / checkerSize;
 			for (int x = 0; x < width; x++) {
-				if (((x / CheckerSize) + yTile) % 2 != 0) {
+				if (((x / checkerSize) + yTile) % 2 != 0) {
 					bgra[offset] = b;
 					bgra[offset + 1] = g;
 					bgra[offset + 2] = r;

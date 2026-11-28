@@ -19,7 +19,7 @@ internal sealed class SettingsData {
 internal static class SettingsStore {
 	internal static string FilePath { get; set; } = Path.Combine(
 		Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GamiAutoClicker", "settings.bin");
-	private static SettingsData? _persisted;
+	private static SettingsData? persisted;
 
 	internal static void Load() {
 		if (File.Exists(FilePath)) {
@@ -31,7 +31,7 @@ internal static class SettingsStore {
 				// Missing or damaged optional preferences must not block startup.
 			}
 		}
-		_persisted = Capture();
+		persisted = Capture();
 	}
 
 	internal static bool TrySave(out string error) {
@@ -41,7 +41,7 @@ internal static class SettingsStore {
 			Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
 			using (FileStream stream = File.Create(temporary)) Serializer.Serialize(stream, snapshot);
 			File.Move(temporary, FilePath, true);
-			_persisted = snapshot;
+			persisted = snapshot;
 			error = string.Empty;
 			return true;
 		}
@@ -53,7 +53,7 @@ internal static class SettingsStore {
 
 	// Called for a real window close, never when localization replaces its content.
 	internal static void DiscardChanges() {
-		if (_persisted is not null) Apply(_persisted);
+		if (persisted is not null) Apply(persisted);
 	}
 
 	private static SettingsData Capture() => new() {

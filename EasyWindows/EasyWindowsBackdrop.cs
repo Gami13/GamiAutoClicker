@@ -27,7 +27,7 @@ public partial class EasyWindowsBackdrop : SystemBackdrop {
 		public DesktopAcrylicKind Kind { get; set; } = kind;
 	}
 
-	private readonly Dictionary<ICompositionSupportsSystemBackdrop, TargetState> _targets = new();
+	private readonly Dictionary<ICompositionSupportsSystemBackdrop, TargetState> targets = [];
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Disposed via TargetState in OnTargetDisconnected/Dispose")]
 	protected override void OnTargetConnected(ICompositionSupportsSystemBackdrop connectedTarget, XamlRoot xamlRoot) {
@@ -45,9 +45,9 @@ public partial class EasyWindowsBackdrop : SystemBackdrop {
 		DesktopAcrylicKind kind = GetFlyoutAcrylicKind(EasyWindows.Theme);
 		DesktopAcrylicController controller = BackdropHelper.CreateAcrylicController(kind, config, connectedTarget, EasyWindows.Theme);
 
-		_targets[connectedTarget] = new TargetState(controller, config, kind);
+		targets[connectedTarget] = new TargetState(controller, config, kind);
 
-		if (_targets.Count == 1) {
+		if (targets.Count == 1) {
 			// Subscribe only while at least one target exists; this prevents this
 			// backdrop instance from retaining an unused global event subscription.
 			EasyWindows.ThemeChanged += OnThemeChanged;
@@ -59,12 +59,12 @@ public partial class EasyWindowsBackdrop : SystemBackdrop {
 		// longer references the disconnected XAML object.
 		base.OnTargetDisconnected(disconnectedTarget);
 
-		if (_targets.Remove(disconnectedTarget, out TargetState? state)) {
+		if (targets.Remove(disconnectedTarget, out TargetState? state)) {
 			state.Controller.RemoveSystemBackdropTarget(disconnectedTarget);
 			state.Controller.Dispose();
 		}
 
-		if (_targets.Count == 0) {
+		if (targets.Count == 0) {
 			EasyWindows.ThemeChanged -= OnThemeChanged;
 		}
 	}
@@ -74,7 +74,7 @@ public partial class EasyWindowsBackdrop : SystemBackdrop {
 		// supplied by WinUI. Refresh only the affected target's configuration.
 		base.OnDefaultSystemBackdropConfigurationChanged(target, xamlRoot);
 
-		if (_targets.TryGetValue(target, out TargetState? state)) {
+		if (targets.TryGetValue(target, out TargetState? state)) {
 			SystemBackdropConfiguration newConfig = GetDefaultSystemBackdropConfiguration(target, xamlRoot);
 			newConfig.Theme = EasyWindows.Theme.ColorMode;
 			state.Configuration = newConfig;
@@ -82,7 +82,6 @@ public partial class EasyWindowsBackdrop : SystemBackdrop {
 		}
 	}
 
-	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Disposed via TargetState in OnTargetDisconnected/Dispose")]
 	private void OnThemeChanged(object? sender, EventArgs e) {
 		// EasyWindows owns the global settings. Existing flyout targets either get
 		// their current values applied in place or receive a new controller when
@@ -90,7 +89,7 @@ public partial class EasyWindowsBackdrop : SystemBackdrop {
 		EasyWindows.ThemeSettings theme = EasyWindows.Theme;
 		DesktopAcrylicKind requiredKind = GetFlyoutAcrylicKind(theme);
 
-		foreach (var (target, state) in _targets) {
+		foreach (var (target, state) in targets) {
 			state.Configuration.Theme = theme.ColorMode;
 			state.Controller.SetSystemBackdropConfiguration(state.Configuration);
 

@@ -10,9 +10,9 @@ using Windows.UI;
 namespace GamiAutoClicker.Pages.Settings;
 
 internal sealed partial class AppearancePage : Page {
-	private const double RestoreDefaultsBreakpoint = 470;
-	private const double TwoSettingsColumnsWidth = 590;
-	private const double TwoColorPickersWidth = 820;
+	private const double restoreDefaultsBreakpoint = 470;
+	private const double twoSettingsColumnsWidth = 590;
+	private const double twoColorPickersWidth = 820;
 
 	internal AppearanceViewModel ViewModel { get; } = new();
 
@@ -25,27 +25,27 @@ internal sealed partial class AppearancePage : Page {
 	private void OnRootGridSizeChanged(object sender, SizeChangedEventArgs e) => UpdateResponsiveLayout(e.NewSize.Width);
 
 	private void UpdateResponsiveLayout(double width) {
-		VisualStateManager.GoToState(this, width >= RestoreDefaultsBreakpoint ? "RestoreExpanded" : "RestoreCollapsed", false);
-		VisualStateManager.GoToState(this, width >= TwoSettingsColumnsWidth ? "TwoColumns" : "SingleColumn", false);
-		VisualStateManager.GoToState(this, width >= TwoColorPickersWidth ? "SideBySideColorPickers" : "StackedColorPickers", false);
+		VisualStateManager.GoToState(this, width >= restoreDefaultsBreakpoint ? "RestoreExpanded" : "RestoreCollapsed", false);
+		VisualStateManager.GoToState(this, width >= twoSettingsColumnsWidth ? "TwoColumns" : "SingleColumn", false);
+		VisualStateManager.GoToState(this, width >= twoColorPickersWidth ? "SideBySideColorPickers" : "StackedColorPickers", false);
 	}
 }
 
 [SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Instance properties are required for INotifyPropertyChanged {x:Bind} notifications.")]
-internal sealed class AppearanceViewModel : ObservableObject {
-	private static readonly EasyWindows.BackdropMaterial[] Materials = Enum.GetValues<EasyWindows.BackdropMaterial>();
-	private static readonly SystemBackdropTheme[] Themes = [
+internal sealed partial class AppearanceViewModel : ObservableObject {
+	private static readonly EasyWindows.BackdropMaterial[] materials = Enum.GetValues<EasyWindows.BackdropMaterial>();
+	private static readonly SystemBackdropTheme[] themes = [
 		SystemBackdropTheme.Dark, SystemBackdropTheme.Light, SystemBackdropTheme.Default
 	];
 
-	public string[] MaterialLabels { get; } = Materials.Select(FormatBackdropMaterial).ToArray();
-	public string[] ThemeLabels { get; } = Themes.Select(value => Localization.Get(value.ToString())).ToArray();
+	public string[] MaterialLabels { get; } = [.. materials.Select(FormatBackdropMaterial)];
+	public string[] ThemeLabels { get; } = [.. themes.Select(value => Localization.Get(value.ToString()))];
 
 	public int SelectedMaterialIndex {
-		get => Math.Max(0, Array.IndexOf(Materials, EasyWindows.Theme.BackdropMaterial));
+		get => Math.Max(0, Array.IndexOf(materials, EasyWindows.Theme.BackdropMaterial));
 		set {
-			if ((uint)value >= Materials.Length) return;
-			EasyWindows.BackdropMaterial material = Materials[value];
+			if ((uint)value >= materials.Length) return;
+			EasyWindows.BackdropMaterial material = materials[value];
 			if (EasyWindows.Theme.BackdropMaterial == material) return;
 			EasyWindows.SetBackdropMaterial(material);
 			OnPropertyChanged(nameof(SelectedMaterialIndex));
@@ -54,10 +54,10 @@ internal sealed class AppearanceViewModel : ObservableObject {
 	}
 
 	public int SelectedThemeIndex {
-		get => Math.Max(0, Array.IndexOf(Themes, EasyWindows.Theme.ColorMode));
+		get => Math.Max(0, Array.IndexOf(themes, EasyWindows.Theme.ColorMode));
 		set {
-			if ((uint)value >= Themes.Length) return;
-			SystemBackdropTheme theme = Themes[value];
+			if ((uint)value >= themes.Length) return;
+			SystemBackdropTheme theme = themes[value];
 			if (EasyWindows.Theme.ColorMode == theme) return;
 			EasyWindows.ApplyTheme(theme);
 			OnPropertyChanged(nameof(SelectedThemeIndex));

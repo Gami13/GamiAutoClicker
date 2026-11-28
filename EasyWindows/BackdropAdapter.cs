@@ -77,46 +77,42 @@ internal static class BackdropHelper {
 	}
 }
 
-internal sealed class MicaAdapter : IBackdropAdapter {
-	private readonly MicaController _controller;
+internal sealed partial class MicaAdapter : IBackdropAdapter {
+	private readonly MicaController controller;
 
 	public MicaAdapter(Window window, SystemBackdropConfiguration configurationSource, MicaKind kind) {
-		_controller = new MicaController {
+		controller = new MicaController {
 			Kind = kind
 		};
 
-		_controller.AddSystemBackdropTarget(window.As<ICompositionSupportsSystemBackdrop>());
-		_controller.SetSystemBackdropConfiguration(configurationSource);
-		BackdropHelper.ApplyOverrides(_controller, EasyWindows.Theme);
+		controller.AddSystemBackdropTarget(window.As<ICompositionSupportsSystemBackdrop>());
+		controller.SetSystemBackdropConfiguration(configurationSource);
+		BackdropHelper.ApplyOverrides(controller, EasyWindows.Theme);
 	}
 
-	public Color FallbackColor => _controller.FallbackColor;
-	public Color TintColor => _controller.TintColor;
-	public float TintOpacity => _controller.TintOpacity;
-	public float LuminosityOpacity => _controller.LuminosityOpacity;
+	public Color FallbackColor => controller.FallbackColor;
+	public Color TintColor => controller.TintColor;
+	public float TintOpacity => controller.TintOpacity;
+	public float LuminosityOpacity => controller.LuminosityOpacity;
 
-	public void ApplyOverrides(EasyWindows.ThemeSettings theme) => BackdropHelper.ApplyOverrides(_controller, theme);
+	public void ApplyOverrides(EasyWindows.ThemeSettings theme) => BackdropHelper.ApplyOverrides(controller, theme);
 
-	public void Dispose() => _controller.Dispose();
+	public void Dispose() => controller.Dispose();
 }
 
-internal sealed class AcrylicAdapter : IBackdropAdapter {
-	private readonly DesktopAcrylicController _controller;
-
-	public AcrylicAdapter(Window window, SystemBackdropConfiguration configurationSource, DesktopAcrylicKind kind) {
-		_controller = BackdropHelper.CreateAcrylicController(
+internal sealed partial class AcrylicAdapter(Window window, SystemBackdropConfiguration configurationSource, DesktopAcrylicKind kind) : IBackdropAdapter {
+	private readonly DesktopAcrylicController controller = BackdropHelper.CreateAcrylicController(
 			kind,
 			configurationSource,
 			window.As<ICompositionSupportsSystemBackdrop>(),
 			EasyWindows.Theme);
-	}
 
-	public Color FallbackColor => _controller.FallbackColor;
-	public Color TintColor => _controller.TintColor;
-	public float TintOpacity => _controller.TintOpacity;
-	public float LuminosityOpacity => _controller.LuminosityOpacity;
+	public Color FallbackColor => controller.FallbackColor;
+	public Color TintColor => controller.TintColor;
+	public float TintOpacity => controller.TintOpacity;
+	public float LuminosityOpacity => controller.LuminosityOpacity;
 
-	public void ApplyOverrides(EasyWindows.ThemeSettings theme) => BackdropHelper.ApplyOverrides(_controller, theme);
+	public void ApplyOverrides(EasyWindows.ThemeSettings theme) => BackdropHelper.ApplyOverrides(controller, theme);
 
-	public void Dispose() => _controller.Dispose();
+	public void Dispose() => controller.Dispose();
 }
