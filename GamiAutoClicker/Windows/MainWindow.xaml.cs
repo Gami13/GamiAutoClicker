@@ -1,6 +1,5 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
 using System;
 using System.ComponentModel;
 using System.Linq;
@@ -14,12 +13,25 @@ internal sealed partial class MainPage : Page, IDisposable {
 	public MainPage(ClickEngine engine) {
 		ViewModel = new MainViewModel(engine);
 		InitializeComponent();
+		ViewModel.PropertyChanged += OnViewModelPropertyChanged;
 	}
 
 	public void Dispose() {
+		ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
 		Bindings.StopTracking();
 		ViewModel.Dispose();
 	}
+
+	private void OnLoaded(object sender, RoutedEventArgs e) => UpdateClickingVisualState();
+
+	private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e) {
+		if (e.PropertyName is nameof(MainViewModel.ClickingEnabled) or "" or null) {
+			UpdateClickingVisualState();
+		}
+	}
+
+	private void UpdateClickingVisualState() =>
+		VisualStateManager.GoToState(this, ViewModel.ClickingEnabled ? "ClickingEnabled" : "ClickingDisabled", false);
 }
 
 internal sealed class MainViewModel : INotifyPropertyChanged, IDisposable {
@@ -126,15 +138,6 @@ internal sealed class MainViewModel : INotifyPropertyChanged, IDisposable {
 
 	public string? StatusToolTip => _failureMessage;
 
-	public Brush? StatusBrush {
-		get {
-			string key = _engine.Enabled ? "SystemFillColorSuccessBrush" : "SystemFillColorCriticalBrush";
-			return Application.Current.Resources.TryGetValue(key, out object brushObject) && brushObject is Brush brush
-				? brush
-				: null;
-		}
-	}
-
 	public string ToggleHint => Localization.Format("ToggleHint", GeneralSettings.KeyLabel(_engine.ToggleKey));
 	public string HoldHint => Localization.Format("HoldHint", GeneralSettings.KeyLabel(_engine.HoldKey));
 
@@ -161,7 +164,6 @@ internal sealed class MainViewModel : INotifyPropertyChanged, IDisposable {
 		OnPropertyChanged(nameof(ControlsEnabled));
 		OnPropertyChanged(nameof(StatusText));
 		OnPropertyChanged(nameof(StatusToolTip));
-		OnPropertyChanged(nameof(StatusBrush));
 	}
 
 	private void OnPropertyChanged(string propertyName) =>

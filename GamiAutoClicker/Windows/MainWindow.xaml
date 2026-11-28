@@ -10,7 +10,18 @@
     xmlns:shapes="using:Microsoft.UI.Xaml.Shapes"
     mc:Ignorable="d">
 
-    <Grid Margin="16,8,16,12" RowSpacing="8">
+    <Grid Margin="16,8,16,12" Loaded="OnLoaded" RowSpacing="8">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="ClickingStates">
+                <VisualState x:Name="ClickingDisabled" />
+                <VisualState x:Name="ClickingEnabled">
+                    <VisualState.Setters>
+                        <Setter Target="StatusIndicator.Fill" Value="{ThemeResource SystemFillColorSuccessBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -173,7 +184,7 @@
                         x:Name="StatusIndicator"
                         Width="8"
                         Height="8"
-                        Fill="{x:Bind ViewModel.StatusBrush, Mode=OneWay}" />
+                        Fill="{ThemeResource SystemFillColorCriticalBrush}" />
                     <TextBlock
                         x:Name="StatusTextBlock"
                         VerticalAlignment="Center"
