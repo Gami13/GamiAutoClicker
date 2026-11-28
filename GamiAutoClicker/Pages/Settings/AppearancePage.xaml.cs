@@ -3,7 +3,6 @@ using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using System;
-using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Windows.UI;
@@ -33,13 +32,11 @@ internal sealed partial class AppearancePage : Page {
 }
 
 [SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Instance properties are required for INotifyPropertyChanged {x:Bind} notifications.")]
-internal sealed class AppearanceViewModel : INotifyPropertyChanged {
+internal sealed class AppearanceViewModel : ObservableObject {
 	private static readonly EasyWindows.BackdropMaterial[] Materials = Enum.GetValues<EasyWindows.BackdropMaterial>();
 	private static readonly SystemBackdropTheme[] Themes = [
 		SystemBackdropTheme.Dark, SystemBackdropTheme.Light, SystemBackdropTheme.Default
 	];
-
-	public event PropertyChangedEventHandler? PropertyChanged;
 
 	public string[] MaterialLabels { get; } = Materials.Select(FormatBackdropMaterial).ToArray();
 	public string[] ThemeLabels { get; } = Themes.Select(value => Localization.Get(value.ToString())).ToArray();
@@ -132,11 +129,6 @@ internal sealed class AppearanceViewModel : INotifyPropertyChanged {
 		EasyWindows.RestoreThemeDefaults();
 		NotifyAllChanged();
 	}
-
-	private void NotifyAllChanged() => OnPropertyChanged(string.Empty);
-
-	private void OnPropertyChanged(string propertyName) =>
-		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 
 	private static string FormatBackdropMaterial(EasyWindows.BackdropMaterial material) => material switch {
 		EasyWindows.BackdropMaterial.MicaAlt => Localization.Get("MicaAlt"),

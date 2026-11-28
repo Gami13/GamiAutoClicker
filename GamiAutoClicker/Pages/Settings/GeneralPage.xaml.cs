@@ -1,7 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using System;
-using System.ComponentModel;
 using System.Linq;
 using Windows.System;
 
@@ -30,11 +29,9 @@ internal sealed partial class GeneralPage : Page {
 	}
 }
 
-internal sealed class GeneralViewModel : INotifyPropertyChanged {
+internal sealed class GeneralViewModel : ObservableObject {
 	private bool _hasError;
 	private string _errorMessage = string.Empty;
-
-	public event PropertyChangedEventHandler? PropertyChanged;
 
 	public string[] KeyLabels { get; } = GeneralSettings.Keys.Select(GeneralSettings.KeyLabel).ToArray();
 	public string[] LanguageLabels { get; } = Localization.Languages.Select(Localization.LanguageLabel).ToArray();
@@ -71,23 +68,15 @@ internal sealed class GeneralViewModel : INotifyPropertyChanged {
 
 	public bool HasError {
 		get => _hasError;
-		set {
-			if (_hasError == value) return;
-			_hasError = value;
-			OnPropertyChanged(nameof(HasError));
-		}
+		set => SetProperty(ref _hasError, value);
 	}
 
 	public string ErrorMessage {
 		get => _errorMessage;
-		private set {
-			if (_errorMessage == value) return;
-			_errorMessage = value;
-			OnPropertyChanged(nameof(ErrorMessage));
-		}
+		private set => SetProperty(ref _errorMessage, value);
 	}
 
-	public void Refresh() => OnPropertyChanged(string.Empty);
+	public void Refresh() => NotifyAllChanged();
 
 	public void RestoreDefaults() => Apply(VirtualKey.F8, VirtualKey.XButton1, "system");
 
@@ -99,7 +88,4 @@ internal sealed class GeneralViewModel : INotifyPropertyChanged {
 		OnPropertyChanged(nameof(HoldKeyIndex));
 		OnPropertyChanged(nameof(LanguageIndex));
 	}
-
-	private void OnPropertyChanged(string propertyName) =>
-		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 }

@@ -2,7 +2,6 @@ using GamiAutoClicker.Pages.Settings;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using System.ComponentModel;
 
 namespace GamiAutoClicker;
 
@@ -11,25 +10,15 @@ internal enum SettingsSection {
 	General
 }
 
-internal sealed class SettingsWindowState : INotifyPropertyChanged {
-	public event PropertyChangedEventHandler? PropertyChanged;
-
+internal sealed class SettingsWindowState : ObservableObject {
 	public SettingsSection SelectedSection {
 		get;
-		set {
-			if (field == value) return;
-			field = value;
-			PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedSection)));
-		}
+		set => SetProperty(ref field, value);
 	} = SettingsSection.Appearance;
 
 	public bool IsPaneOpen {
 		get;
-		set {
-			if (field == value) return;
-			field = value;
-			PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsPaneOpen)));
-		}
+		set => SetProperty(ref field, value);
 	} = true;
 }
 

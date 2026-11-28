@@ -34,15 +34,13 @@ internal sealed partial class MainPage : Page, IDisposable {
 		VisualStateManager.GoToState(this, ViewModel.ClickingEnabled ? "ClickingEnabled" : "ClickingDisabled", false);
 }
 
-internal sealed class MainViewModel : INotifyPropertyChanged, IDisposable {
+internal sealed class MainViewModel : ObservableObject, IDisposable {
 	private static readonly VirtualKey[] MouseButtons = [
 		VirtualKey.LeftButton, VirtualKey.RightButton, VirtualKey.MiddleButton,
 		VirtualKey.XButton1, VirtualKey.XButton2
 	];
 	private readonly ClickEngine _engine;
 	private string? _failureMessage;
-
-	public event PropertyChangedEventHandler? PropertyChanged;
 
 	public string[] MouseButtonLabels { get; } = Enumerable.Range(1, MouseButtons.Length)
 		.Select(button => Localization.Format("MouseTarget", button)).ToArray();
@@ -165,7 +163,4 @@ internal sealed class MainViewModel : INotifyPropertyChanged, IDisposable {
 		OnPropertyChanged(nameof(StatusText));
 		OnPropertyChanged(nameof(StatusToolTip));
 	}
-
-	private void OnPropertyChanged(string propertyName) =>
-		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 }
