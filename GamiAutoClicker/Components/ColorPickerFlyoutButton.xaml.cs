@@ -157,24 +157,13 @@ internal sealed partial class ColorPickerFlyoutButton : UserControl {
 	private static string FormatColor(Color color) => $"#{color.A:X2}{color.R:X2}{color.G:X2}{color.B:X2}";
 
 
-	//Yoinked from Windows Community Toolkit
-	private async void ColorDisplay_Loaded(object sender, RoutedEventArgs e) {
-
-
+	private void ColorDisplay_Loaded(object sender, RoutedEventArgs e) {
 		if (sender is Border border) {
 			int width = Convert.ToInt32(border.ActualWidth);
 			int height = Convert.ToInt32(border.ActualHeight);
-
-			var bitmap = await Utilities.CreateCheckeredBitmapAsync(
-				width,
-				height,
-				Utilities.CheckerBackgroundColor).ConfigureAwait(true);
-
-			if (bitmap != null) {
-				border.Background = await Utilities.BitmapToBrushAsync(bitmap, width, height).ConfigureAwait(true);
+			if (Utilities.GetCheckeredBrush(width, height, Utilities.CheckerBackgroundColor) is { } brush) {
+				border.Background = brush;
 			}
 		}
-
-		return;
 	}
 }
