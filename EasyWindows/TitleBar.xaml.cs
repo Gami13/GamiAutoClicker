@@ -25,13 +25,13 @@ internal sealed partial class TitleBar : UserControl {
 		if (options.Button is { } button) {
 			this.TitleBarButton.Visibility = Visibility.Visible;
 			this.TitleBarButtonIcon.Symbol = button.Icon;
-			this.TitleBarButton.Click += button.Action;
+			this.TitleBarButton.Click += OnTitleBarButtonClick;
 		}
 	}
 
     internal void RefreshText() {
         EasyWindows.WindowOptionsBase options = EasyWindows.GetWindowOptions(windowKey);
-        TitleBarTextBlock.Text = options.TitleProvider?.Invoke() ?? options.Title;
+        TitleBarTextBlock.Text = options.Title.Resolve();
         if (options.Button?.AccessibleNameProvider is { } nameProvider) {
             string name = nameProvider();
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(TitleBarButton, name);
@@ -48,10 +48,11 @@ internal sealed partial class TitleBar : UserControl {
 	}
 	[System.Diagnostics.CodeAnalysis.SuppressMessage("CodeQuality", "IDE0051:Remove unused private members", Justification = "Bound via XAML")]
 
+	private void OnTitleBarButtonClick(object sender, RoutedEventArgs e) =>
+		EasyWindows.GetWindowOptions(windowKey).Button?.Action();
+
 	private void AppTitleBar_Unloaded(object _, RoutedEventArgs __) {
-		if (EasyWindows.GetWindowOptions(windowKey).Button is { } button) {
-			this.TitleBarButton.Click -= button.Action;
-		}
+		this.TitleBarButton.Click -= OnTitleBarButtonClick;
 	}
 	[System.Diagnostics.CodeAnalysis.SuppressMessage("CodeQuality", "IDE0051:Remove unused private members", Justification = "Bound via XAML")]
 

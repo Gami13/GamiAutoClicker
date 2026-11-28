@@ -39,7 +39,7 @@ public static partial class EasyWindows {
 		}
 	}
 
-	internal static bool IsWindowOpen(object key) => WindowControllers.ContainsKey(key);
+	public static bool IsWindowOpen(object key) => WindowControllers.ContainsKey(key);
 
 	private static bool _isReloading;
 
@@ -89,7 +89,7 @@ public static partial class EasyWindows {
 
 	private static void NotifyThemeChanged() => ThemeChanged?.Invoke(null, EventArgs.Empty);
 
-	public static void CreateWindow(object key) {
+	public static void OpenWindow(object key) {
 		if (!WindowConfigs.TryGetValue(key, out WindowOptionsBase? options)) {
 			throw new ArgumentException($"Window options for {key} not found.");
 		}
@@ -104,6 +104,15 @@ public static partial class EasyWindows {
 		CaptureSystemBackdropDefaults();
 
 		window.Activate();
+	}
+
+	public static bool CloseWindow(object key) {
+		if (!WindowControllers.TryGetValue(key, out WindowController? controller)) {
+			return false;
+		}
+
+		controller.Dispose();
+		return true;
 	}
 
 	public static void ApplyTheme(ThemeSettings settings) {

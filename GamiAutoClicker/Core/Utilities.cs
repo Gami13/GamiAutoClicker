@@ -1,11 +1,9 @@
-using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices.WindowsRuntime;
 using Windows.UI;
-using EasyWindows = Gami.EasyWindows;
 
 namespace GamiAutoClicker;
 
@@ -14,9 +12,6 @@ internal static class Utilities {
 	private static readonly Dictionary<(int Width, int Height, Color Color), ImageBrush> CheckeredBrushCache = new();
 
 	internal static readonly Color CheckerBackgroundColor = Color.FromArgb(0x19, 0x80, 0x80, 0x80);
-
-	public static void OpenSettingsWindow(object _, RoutedEventArgs __) =>
-		EasyWindows.CreateWindow(WindowKey.Settings);
 
 	public static ImageBrush? GetCheckeredBrush(int width, int height, Color checkerColor) {
 		if (width <= 0 || height <= 0) return null;

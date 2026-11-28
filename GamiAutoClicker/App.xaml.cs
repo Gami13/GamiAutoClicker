@@ -44,7 +44,7 @@ namespace GamiAutoClicker {
 				Button = new EasyWindows.ButtonOptions {
 					Icon = Symbol.Setting,
 					AccessibleNameProvider = () => Localization.Get("Settings"),
-					Action = Utilities.OpenSettingsWindow
+					Action = () => EasyWindows.OpenWindow(WindowKey.Settings)
 				},
 				IsResizable = false,
 				IsMinimizable = false,
@@ -60,8 +60,7 @@ namespace GamiAutoClicker {
 				ContentFactory = state => new SettingsPage(state),
 				Closed = SettingsStore.DiscardChanges,
 				PresenterKind = AppWindowPresenterKind.Overlapped,
-				Title = "Settings",
-				TitleProvider = () => Localization.Get("Settings"),
+				Title = EasyWindows.WindowTitle.Dynamic(() => Localization.Get("Settings")),
 				IsResizable = true,
 				IsMinimizable = true,
 				IsMaximizable = true,
@@ -82,11 +81,11 @@ namespace GamiAutoClicker {
 		/// </summary>
 		/// <param name="args">Details about the launch request and process.</param>
 		protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args) {
-			EasyWindows.CreateWindow(WindowKey.Main);
+			EasyWindows.OpenWindow(WindowKey.Main);
 			_clickingTask = _engine.RunAsync(_clickingCancellation.Token);
 #if PERF_BENCHMARK
             string? benchmarkScenario = System.Environment.GetEnvironmentVariable("GAMI_PERF_SCENARIO");
-            if (benchmarkScenario == "settings") EasyWindows.CreateWindow(WindowKey.Settings);
+            if (benchmarkScenario == "settings") EasyWindows.OpenWindow(WindowKey.Settings);
             string? readyFile = System.Environment.GetEnvironmentVariable("GAMI_PERF_READY_FILE");
             if (benchmarkScenario is "main" or "settings" && !string.IsNullOrEmpty(readyFile))
                 System.IO.File.WriteAllText(readyFile, benchmarkScenario);

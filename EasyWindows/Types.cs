@@ -19,10 +19,33 @@ public static partial class EasyWindows {
 		AcrylicThin
 	}
 
+	[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Consumers intentionally use the cohesive EasyWindows.WindowTitle API.")]
+	public readonly record struct WindowTitle {
+		private readonly string? _staticTitle;
+		private readonly Func<string>? _provider;
+
+		public WindowTitle(string title) {
+			ArgumentNullException.ThrowIfNull(title);
+			_staticTitle = title;
+		}
+
+		public WindowTitle(Func<string> provider) {
+			ArgumentNullException.ThrowIfNull(provider);
+			_provider = provider;
+		}
+
+		public static WindowTitle FromString(string title) => new(title);
+		public static WindowTitle Dynamic(Func<string> provider) => new(provider);
+
+		public string Resolve() => _provider?.Invoke() ?? _staticTitle ?? string.Empty;
+
+		public static implicit operator WindowTitle(string title) => new(title);
+	}
+
 	[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Consumers intentionally use the cohesive EasyWindows.ButtonOptions API.")]
 	public sealed class ButtonOptions {
 		public required Symbol Icon { get; init; }
-		public required RoutedEventHandler Action { get; init; }
+		public required Action Action { get; init; }
 		public Func<string>? AccessibleNameProvider { get; init; }
 	}
 
@@ -38,13 +61,18 @@ public static partial class EasyWindows {
 			get;
 			init => field = Enum.IsDefined(value) ? value : field;
 		} = SystemBackdropTheme.Default;
+
+
 		public bool ShouldOverride { get; init; }
+
 		public Color FallbackColor { get; init; } = Colors.White;
 		public Color TintColor { get; init; } = Colors.White;
+
 		public float TintOpacity {
 			get;
 			init => field = float.IsFinite(value) ? Math.Clamp(value, 0f, 1f) : 0f;
 		}
+
 		public float LuminosityOpacity {
 			get;
 			init => field = float.IsFinite(value) ? Math.Clamp(value, 0f, 1f) : 0f;
@@ -102,8 +130,7 @@ public static partial class EasyWindows {
 		}
 
 		public Action? Closed { get; init; }
-		public required string Title { get; init; }
-		public Func<string>? TitleProvider { get; init; }
+		public required WindowTitle Title { get; init; }
 		public required SizeInt32 DefaultSize { get; init; }
 		public SizeInt32 MinimumSize { get; init; }
 		public SizeInt32 MaximumSize { get; init; }

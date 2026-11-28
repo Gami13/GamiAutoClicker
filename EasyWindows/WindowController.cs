@@ -84,7 +84,7 @@ public static partial class EasyWindows {
 
 		internal void RefreshText() {
 			WindowOptionsBase options = GetWindowOptions(_windowKey);
-			Window.Title = options.TitleProvider?.Invoke() ?? options.Title;
+			Window.Title = options.Title.Resolve();
 			_topWindowBar.RefreshText();
 		}
 

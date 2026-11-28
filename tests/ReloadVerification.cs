@@ -37,7 +37,7 @@ internal static class ReloadVerification {
 			Window main = GetWindow(WindowKey.Main);
 			MainPage mainContent = Content<MainPage>(main);
 			double interval = engine.IntervalMilliseconds;
-			EasyWindows.CreateWindow(WindowKey.Settings);
+			EasyWindows.OpenWindow(WindowKey.Settings);
 			await Settle().ConfigureAwait(true);
 			Window settings = GetWindow(WindowKey.Settings);
 			UIElement shell = settings.Content;
@@ -89,7 +89,7 @@ internal static class ReloadVerification {
 			Require(!GeneralSettings.IsEditing, "Closing General must release its input pause.");
 			EasyWindows.ReloadAllWindows();
 			Require(!Dictionary("WindowControllers").Contains(WindowKey.Settings), "Reload must keep closed windows closed.");
-			EasyWindows.CreateWindow(WindowKey.Settings);
+			EasyWindows.OpenWindow(WindowKey.Settings);
 			await Settle().ConfigureAwait(true);
 			settings = GetWindow(WindowKey.Settings);
 			Require(IsGeneralSelected(Content<SettingsPage>(settings)) && ReferenceEquals(options.GetState<SettingsWindowState>(), state), "Reopening must reuse registration state.");
@@ -107,7 +107,7 @@ internal static class ReloadVerification {
 			}
 			settings.Close();
 			await Settle().ConfigureAwait(true);
-			EasyWindows.CreateWindow(WindowKey.Settings);
+			EasyWindows.OpenWindow(WindowKey.Settings);
 			await Settle().ConfigureAwait(true);
 			Require(!IsGeneralSelected(Content<SettingsPage>(GetWindow(WindowKey.Settings))), "Reopening must remember the latest section, Appearance.");
 			Require(IsPaneOpen(Content<SettingsPage>(GetWindow(WindowKey.Settings))) && state.IsPaneOpen, "Reopening must restore the open pane.");
@@ -224,7 +224,7 @@ internal static class ReloadVerification {
 			Title = "Independent settings verification",
 			DefaultSize = new Windows.Graphics.SizeInt32(860, 600)
 		});
-		EasyWindows.CreateWindow(key);
+		EasyWindows.OpenWindow(key);
 		Window secondWindow = GetWindow(key);
 		try {
 			await Settle().ConfigureAwait(true);
@@ -258,7 +258,7 @@ internal static class ReloadVerification {
         string themePath = GamiToolkit.Settings.ThemeSettingsStore.FilePath;
         byte[]? oldTheme = File.Exists(themePath) ? File.ReadAllBytes(themePath) : null;
         try {
-            EasyWindows.CreateWindow(WindowKey.Settings);
+            EasyWindows.OpenWindow(WindowKey.Settings);
             var nextKey = toggle == Windows.System.VirtualKey.F9 ? Windows.System.VirtualKey.F10 : Windows.System.VirtualKey.F9;
             string nextLanguage = language == "pl" ? "en-US" : "pl";
             Require(GeneralSettings.TryApply(nextKey, Windows.System.VirtualKey.XButton2, nextLanguage, out _), "Live settings must apply.");
@@ -270,7 +270,7 @@ internal static class ReloadVerification {
             await Settle().ConfigureAwait(true);
             Require(GeneralSettings.ToggleKey == toggle && GeneralSettings.HoldKey == hold && GeneralSettings.Language == language
                 && (int)Gami.EasyWindows.Theme.ColorMode == theme.Theme, "Closing must discard all unsaved settings.");
-            EasyWindows.CreateWindow(WindowKey.Settings);
+            EasyWindows.OpenWindow(WindowKey.Settings);
             Require(GeneralSettings.TryApply(nextKey, Windows.System.VirtualKey.XButton2, nextLanguage, out _), "Saved settings must apply.");
             Gami.EasyWindows.ApplyTheme(Microsoft.UI.Composition.SystemBackdrops.SystemBackdropTheme.Light);
             await Settle().ConfigureAwait(true);
