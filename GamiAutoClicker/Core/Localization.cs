@@ -17,10 +17,15 @@ internal static class Localization {
 	public static CultureInfo Culture { get; private set; } = ResolveCulture(Preference);
 	public static event Action? Changed;
 
-	public static string Get(string key) => new ResourceLoader().GetString(key);
+	private static ResourceLoader? _resourceLoader;
+
+	public static string Get(string key) => (_resourceLoader ??= new ResourceLoader()).GetString(key);
 
 	// Must precede App.InitializeComponent so XAML and code use the same language.
-	public static void Initialize() => ApplicationLanguages.PrimaryLanguageOverride = Culture.Name;
+	public static void Initialize() {
+		ApplicationLanguages.PrimaryLanguageOverride = Culture.Name;
+		_resourceLoader = null;
+	}
 
 	public static string Format(string key, params object[] arguments) => string.Format(Culture, Get(key), arguments);
 
@@ -43,6 +48,7 @@ internal static class Localization {
 		Preference = language;
 		Culture = ResolveCulture(language);
 		ApplicationLanguages.PrimaryLanguageOverride = Culture.Name;
+		_resourceLoader = null;
 		Changed?.Invoke();
 		return true;
 	}
