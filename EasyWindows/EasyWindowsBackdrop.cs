@@ -40,7 +40,7 @@ public partial class EasyWindowsBackdrop : SystemBackdrop {
 
 		// Each target receives its own configuration and Acrylic controller.
 		SystemBackdropConfiguration config = GetDefaultSystemBackdropConfiguration(connectedTarget, xamlRoot);
-		config.Theme = EasyWindows.Theme.Theme;
+		config.Theme = EasyWindows.Theme.ColorMode;
 
 		DesktopAcrylicKind kind = GetFlyoutAcrylicKind(EasyWindows.Theme);
 		DesktopAcrylicController controller = BackdropHelper.CreateAcrylicController(kind, config, connectedTarget, EasyWindows.Theme);
@@ -76,7 +76,7 @@ public partial class EasyWindowsBackdrop : SystemBackdrop {
 
 		if (_targets.TryGetValue(target, out TargetState? state)) {
 			SystemBackdropConfiguration newConfig = GetDefaultSystemBackdropConfiguration(target, xamlRoot);
-			newConfig.Theme = EasyWindows.Theme.Theme;
+			newConfig.Theme = EasyWindows.Theme.ColorMode;
 			state.Configuration = newConfig;
 			state.Controller.SetSystemBackdropConfiguration(newConfig);
 		}
@@ -91,7 +91,7 @@ public partial class EasyWindowsBackdrop : SystemBackdrop {
 		DesktopAcrylicKind requiredKind = GetFlyoutAcrylicKind(theme);
 
 		foreach (var (target, state) in _targets) {
-			state.Configuration.Theme = theme.Theme;
+			state.Configuration.Theme = theme.ColorMode;
 			state.Controller.SetSystemBackdropConfiguration(state.Configuration);
 
 			if (state.Kind != requiredKind) {

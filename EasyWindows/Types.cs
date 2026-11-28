@@ -1,3 +1,4 @@
+using Microsoft.UI;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -26,17 +27,29 @@ public static partial class EasyWindows {
 	}
 
 	[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Consumers intentionally use the cohesive EasyWindows.ThemeSettings API.")]
-	public record ThemeSettings {
-		public BackdropMaterial BackdropMaterial { get; internal set; }
-		public SystemBackdropTheme Theme { get; internal set; }
+	public sealed record ThemeSettings {
+		public static ThemeSettings Default { get; } = new();
 
-		public bool ShouldOverride { get; internal set; }
-		public Color FallbackColor { get; internal set; }
-		public Color TintColor { get; internal set; }
-		public float TintOpacity { get; internal set; }
-		public float LuminosityOpacity { get; internal set; }
+		public BackdropMaterial BackdropMaterial { get; init; } = BackdropMaterial.Acrylic;
+		public SystemBackdropTheme ColorMode { get; init; } = SystemBackdropTheme.Default;
+		public bool ShouldOverride { get; init; }
+		public Color FallbackColor { get; init; } = Colors.White;
+		public Color TintColor { get; init; } = Colors.White;
+		public float TintOpacity {
+			get;
+			init => field = float.IsFinite(value) ? Math.Clamp(value, 0f, 1f) : 0f;
+		}
+		public float LuminosityOpacity {
+			get;
+			init => field = float.IsFinite(value) ? Math.Clamp(value, 0f, 1f) : 0f;
+		}
+
+		public ElementTheme ElementTheme => ColorMode switch {
+			SystemBackdropTheme.Light => ElementTheme.Light,
+			SystemBackdropTheme.Dark => ElementTheme.Dark,
+			_ => ElementTheme.Default
+		};
 	}
-
 
 	[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Consumers intentionally use the cohesive EasyWindows.WindowOptions API.")]
 	public sealed class WindowOptions : WindowOptionsBase {
@@ -89,5 +102,4 @@ public static partial class EasyWindows {
 		public bool IsMaximizable { get; init; } = true;
 		public PointInt32? DefaultPosition { get; init; }
 	}
-
 }

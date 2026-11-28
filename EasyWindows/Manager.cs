@@ -1,27 +1,18 @@
-using Microsoft.UI;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Linq;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using Windows.UI;
-using Microsoft.UI.Xaml;
 
 namespace Gami;
 
 public static partial class EasyWindows {
 	[SuppressMessage("Design", "CA1515:Consider making public types internal", Justification = "Will be extracted to separate package")]
-	public static ThemeSettings Theme { get; } = new() {
-		BackdropMaterial = BackdropMaterial.Acrylic,
-		Theme = SystemBackdropTheme.Default,
-		ShouldOverride = false,
-		FallbackColor = Colors.White,
-		TintColor = Colors.White,
-		TintOpacity = 0.0f,
-		LuminosityOpacity = 0.0f
-	};
+	public static ThemeSettings Theme { get; private set; } = ThemeSettings.Default;
 
 	private static Dictionary<object, WindowController> WindowControllers { get; } = new();
 	private static Dictionary<object, WindowOptionsBase> WindowConfigs { get; } = new();
@@ -73,6 +64,7 @@ public static partial class EasyWindows {
 		if (window == null) throw new InvalidOperationException($"Window {key} not created.");
 		return window.AppWindow;
 	}
+
 	internal static WindowOptionsBase GetWindowOptions(object key) {
 		if (!WindowConfigs.TryGetValue(key, out WindowOptionsBase? options)) {
 			throw new ArgumentException($"Window options {key} not registered.", nameof(key));
@@ -82,14 +74,6 @@ public static partial class EasyWindows {
 
 	private static void ApplyToAllWindowControllers(Action<WindowController> action) {
 		foreach (WindowController controller in WindowControllers.Values) action(controller);
-	}
-
-	private static void UpdateAdapter(
-		WindowController window,
-		Action<IBackdropAdapter> updateAdapter) {
-		if (Theme.ShouldOverride && window.Adapter is { } adapter) {
-			updateAdapter(adapter);
-		}
 	}
 
 	private static void CaptureSystemBackdropDefaults(bool force = false) {
@@ -104,12 +88,6 @@ public static partial class EasyWindows {
 	}
 
 	private static void NotifyThemeChanged() => ThemeChanged?.Invoke(null, EventArgs.Empty);
-
-	private static void EnsureOpacityInRange(float opacity, string parameterName) {
-		if (opacity is < 0.0f or > 1.0f) {
-			throw new ArgumentOutOfRangeException(parameterName, opacity, "Opacity must be between 0 and 1.");
-		}
-	}
 
 	public static void CreateWindow(object key) {
 		if (!WindowConfigs.TryGetValue(key, out WindowOptionsBase? options)) {
@@ -128,101 +106,71 @@ public static partial class EasyWindows {
 		window.Activate();
 	}
 
-	public static void SetOverrides(bool state) {
-		if (state == Theme.ShouldOverride) {
-			return;
+	public static void ApplyTheme(ThemeSettings settings) {
+		ArgumentNullException.ThrowIfNull(settings);
+		if (!Enum.IsDefined(settings.BackdropMaterial)) {
+			throw new ArgumentOutOfRangeException(nameof(settings), settings.BackdropMaterial, "Unsupported backdrop material.");
+		}
+		if (!Enum.IsDefined(settings.ColorMode)) {
+			throw new ArgumentOutOfRangeException(nameof(settings), settings.ColorMode, "Unsupported color mode.");
 		}
 
-		if (state && BackdropValues != BackdropValueSource.Custom) {
+		ThemeSettings previous = Theme;
+		if (settings == previous) return;
+
+		bool customValuesChanged =
+			settings.FallbackColor != previous.FallbackColor ||
+			settings.TintColor != previous.TintColor ||
+			settings.TintOpacity != previous.TintOpacity ||
+			settings.LuminosityOpacity != previous.LuminosityOpacity;
+
+		bool colorModeChanged = settings.ColorMode != previous.ColorMode;
+		bool adapterChanged = settings.BackdropMaterial != previous.BackdropMaterial || settings.ShouldOverride != previous.ShouldOverride;
+
+		if (customValuesChanged) {
+			BackdropValues = BackdropValueSource.Custom;
+		}
+		else if (settings.ShouldOverride && !previous.ShouldOverride && BackdropValues != BackdropValueSource.Custom) {
 			CaptureSystemBackdropDefaults(force: true);
+			settings = Theme with {
+				BackdropMaterial = settings.BackdropMaterial,
+				ColorMode = settings.ColorMode,
+				ShouldOverride = true
+			};
 		}
 
-		Theme.ShouldOverride = state;
-		ApplyToAllWindowControllers(window => window.CreateAdapter());
+		Theme = settings;
+
+		ApplyToAllWindowControllers(window => {
+			if (colorModeChanged) window.SetTheme();
+			if (adapterChanged) window.CreateAdapter();
+			else if (customValuesChanged) window.Adapter?.ApplyOverrides(settings);
+		});
+
 		NotifyThemeChanged();
 	}
 
-	public static void SetBackdropMaterial(BackdropMaterial material) {
-		if (!Enum.IsDefined(material)) {
-			throw new ArgumentOutOfRangeException(nameof(material));
-		}
-
-		if (material == Theme.BackdropMaterial) {
-			return;
-		}
-
-		Theme.BackdropMaterial = material;
-		ApplyToAllWindowControllers(window => window.CreateAdapter());
-		NotifyThemeChanged();
+	public static void UpdateTheme(Func<ThemeSettings, ThemeSettings> update) {
+		ArgumentNullException.ThrowIfNull(update);
+		ApplyTheme(update(Theme));
 	}
 
-	public static void ApplyTheme(SystemBackdropTheme theme) {
-		if (!Enum.IsDefined(theme)) {
-			throw new ArgumentOutOfRangeException(nameof(theme));
-		}
+	public static void SetOverrides(bool state) => UpdateTheme(t => t with { ShouldOverride = state });
 
-		if (theme == Theme.Theme) {
-			return;
-		}
+	public static void SetBackdropMaterial(BackdropMaterial material) => UpdateTheme(t => t with { BackdropMaterial = material });
 
-		Theme.Theme = theme;
-		ApplyToAllWindowControllers(window => window.SetTheme());
-		NotifyThemeChanged();
-	}
+	public static void ApplyTheme(SystemBackdropTheme theme) => UpdateTheme(t => t with { ColorMode = theme });
 
-	public static void SetFallbackColor(Color color) {
-		if (color == Theme.FallbackColor) {
-			return;
-		}
+	public static void SetFallbackColor(Color color) => UpdateTheme(t => t with { FallbackColor = color });
 
-		Theme.FallbackColor = color;
-		BackdropValues = BackdropValueSource.Custom;
-		ApplyToAllWindowControllers(window => UpdateAdapter(window, adapter => adapter.FallbackColor = color));
-		NotifyThemeChanged();
-	}
+	public static void SetTintColor(Color color) => UpdateTheme(t => t with { TintColor = color });
 
-	public static void SetTintColor(Color color) {
-		if (color == Theme.TintColor) {
-			return;
-		}
+	public static void SetTintOpacity(float opacity) => UpdateTheme(t => t with { TintOpacity = opacity });
 
-		Theme.TintColor = color;
-		BackdropValues = BackdropValueSource.Custom;
-		ApplyToAllWindowControllers(window => UpdateAdapter(window, adapter => adapter.TintColor = color)); NotifyThemeChanged();
-	}
-
-	public static void SetTintOpacity(float opacity) {
-		EnsureOpacityInRange(opacity, nameof(opacity));
-		if (opacity == Theme.TintOpacity) {
-			return;
-		}
-
-		Theme.TintOpacity = opacity;
-		BackdropValues = BackdropValueSource.Custom;
-		ApplyToAllWindowControllers(window => UpdateAdapter(window, adapter => adapter.TintOpacity = opacity));
-		NotifyThemeChanged();
-	}
-
-	public static void SetLuminosityOpacity(float opacity) {
-		EnsureOpacityInRange(opacity, nameof(opacity));
-		if (opacity == Theme.LuminosityOpacity) {
-			return;
-		}
-
-		Theme.LuminosityOpacity = opacity;
-		BackdropValues = BackdropValueSource.Custom;
-		ApplyToAllWindowControllers(window => UpdateAdapter(window, adapter => adapter.LuminosityOpacity = opacity));
-		NotifyThemeChanged();
-	}
+	public static void SetLuminosityOpacity(float opacity) => UpdateTheme(t => t with { LuminosityOpacity = opacity });
 
 	public static void RestoreThemeDefaults() {
-		Theme.BackdropMaterial = BackdropMaterial.Acrylic;
-		Theme.Theme = SystemBackdropTheme.Default;
-		Theme.ShouldOverride = false;
-		// Theme.fallbackColor = new Color { A = byte.MaxValue, R = byte.MaxValue, G = byte.MaxValue, B = byte.MaxValue };
-		// Theme.tintColor = new Color { A = byte.MaxValue, R = byte.MaxValue, G = byte.MaxValue, B = byte.MaxValue };
-		// Theme.tintOpacity = 0.0f;
-		// Theme.luminosityOpacity = 0.0f;
+		Theme = ThemeSettings.Default;
 		BackdropValues = BackdropValueSource.Uninitialized;
 
 		ApplyToAllWindowControllers(window => {

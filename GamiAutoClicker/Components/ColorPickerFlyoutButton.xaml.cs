@@ -93,11 +93,7 @@ internal sealed partial class ColorPickerFlyoutButton : UserControl {
 	}
 
 	private void UpdateFlyoutTheme() {
-		ElementTheme elementTheme = EasyWindows.Theme.Theme switch {
-			Microsoft.UI.Composition.SystemBackdrops.SystemBackdropTheme.Light => ElementTheme.Light,
-			Microsoft.UI.Composition.SystemBackdrops.SystemBackdropTheme.Dark => ElementTheme.Dark,
-			_ => ElementTheme.Default
-		};
+		ElementTheme elementTheme = EasyWindows.Theme.ElementTheme;
 
 		if (_flyoutTheme == elementTheme) return;
 

@@ -54,11 +54,11 @@ internal sealed class AppearanceViewModel : ObservableObject {
 	}
 
 	public int SelectedThemeIndex {
-		get => Math.Max(0, Array.IndexOf(Themes, EasyWindows.Theme.Theme));
+		get => Math.Max(0, Array.IndexOf(Themes, EasyWindows.Theme.ColorMode));
 		set {
 			if ((uint)value >= Themes.Length) return;
 			SystemBackdropTheme theme = Themes[value];
-			if (EasyWindows.Theme.Theme == theme) return;
+			if (EasyWindows.Theme.ColorMode == theme) return;
 			EasyWindows.ApplyTheme(theme);
 			OnPropertyChanged(nameof(SelectedThemeIndex));
 			OnPropertyChanged(nameof(PreviewThemeText));
@@ -97,9 +97,7 @@ internal sealed class AppearanceViewModel : ObservableObject {
 	public double TintOpacity {
 		get => EasyWindows.Theme.TintOpacity;
 		set {
-			float clamped = (float)Math.Clamp(value, 0d, 1d);
-			if (EasyWindows.Theme.TintOpacity == clamped) return;
-			EasyWindows.SetTintOpacity(clamped);
+			EasyWindows.SetTintOpacity((float)value);
 			OnPropertyChanged(nameof(TintOpacity));
 		}
 	}
@@ -107,18 +105,16 @@ internal sealed class AppearanceViewModel : ObservableObject {
 	public double LuminosityOpacity {
 		get => EasyWindows.Theme.LuminosityOpacity;
 		set {
-			float clamped = (float)Math.Clamp(value, 0d, 1d);
-			if (EasyWindows.Theme.LuminosityOpacity == clamped) return;
-			EasyWindows.SetLuminosityOpacity(clamped);
+			EasyWindows.SetLuminosityOpacity((float)value);
 			OnPropertyChanged(nameof(LuminosityOpacity));
 		}
 	}
 
 	public string PreviewMaterialText => FormatBackdropMaterial(EasyWindows.Theme.BackdropMaterial);
 
-	public string PreviewThemeText => EasyWindows.Theme.Theme switch {
+	public string PreviewThemeText => EasyWindows.Theme.ColorMode switch {
 		SystemBackdropTheme.Default => Localization.Get("FollowsWindowscolormode"),
-		_ => Localization.Format("ColorModeSummary", Localization.Get(EasyWindows.Theme.Theme.ToString()))
+		_ => Localization.Format("ColorModeSummary", Localization.Get(EasyWindows.Theme.ColorMode.ToString()))
 	};
 
 	public string PreviewOverrideText => EasyWindows.Theme.ShouldOverride

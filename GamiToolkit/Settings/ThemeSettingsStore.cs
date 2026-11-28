@@ -50,18 +50,22 @@ public static class ThemeSettingsStore {
 	}
 
 	public static void Apply(ThemeSettingsData data) {
-		if (Enum.IsDefined((EasyWindows.BackdropMaterial)data.BackdropMaterial)) EasyWindows.SetBackdropMaterial((EasyWindows.BackdropMaterial)data.BackdropMaterial);
-		if (Enum.IsDefined((SystemBackdropTheme)data.Theme)) EasyWindows.ApplyTheme((SystemBackdropTheme)data.Theme);
-		EasyWindows.SetOverrides(data.ShouldOverride);
-		EasyWindows.SetFallbackColor(ToColor(data.FallbackColor));
-		EasyWindows.SetTintColor(ToColor(data.TintColor));
-		if (data.TintOpacity is >= 0 and <= 1) EasyWindows.SetTintOpacity(data.TintOpacity);
-		if (data.LuminosityOpacity is >= 0 and <= 1) EasyWindows.SetLuminosityOpacity(data.LuminosityOpacity);
+		var material = (EasyWindows.BackdropMaterial)data.BackdropMaterial;
+		var colorMode = (SystemBackdropTheme)data.Theme;
+		EasyWindows.UpdateTheme(current => current with {
+			BackdropMaterial = Enum.IsDefined(material) ? material : current.BackdropMaterial,
+			ColorMode = Enum.IsDefined(colorMode) ? colorMode : current.ColorMode,
+			ShouldOverride = data.ShouldOverride,
+			FallbackColor = ToColor(data.FallbackColor),
+			TintColor = ToColor(data.TintColor),
+			TintOpacity = data.TintOpacity,
+			LuminosityOpacity = data.LuminosityOpacity
+		});
 	}
 
 	public static ThemeSettingsData FromCurrentTheme() => new() {
 		BackdropMaterial = (int)EasyWindows.Theme.BackdropMaterial,
-		Theme = (int)EasyWindows.Theme.Theme,
+		Theme = (int)EasyWindows.Theme.ColorMode,
 		ShouldOverride = EasyWindows.Theme.ShouldOverride,
 		FallbackColor = ToUInt(EasyWindows.Theme.FallbackColor),
 		TintColor = ToUInt(EasyWindows.Theme.TintColor),

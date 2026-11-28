@@ -142,20 +142,18 @@ public static partial class EasyWindows {
 		internal bool TryCaptureBackdropDefaults() {
 			if (Adapter is not { } adapter) return false;
 
-			Theme.FallbackColor = adapter.FallbackColor;
-			Theme.TintColor = adapter.TintColor;
-			Theme.TintOpacity = adapter.TintOpacity;
-			Theme.LuminosityOpacity = adapter.LuminosityOpacity;
+			Theme = Theme with {
+				FallbackColor = adapter.FallbackColor,
+				TintColor = adapter.TintColor,
+				TintOpacity = adapter.TintOpacity,
+				LuminosityOpacity = adapter.LuminosityOpacity
+			};
 			return true;
 		}
 
 		public void SetTheme() {
 			if (Window.Content is FrameworkElement root) {
-				ElementTheme requestedTheme = Theme.Theme switch {
-					SystemBackdropTheme.Light => ElementTheme.Light,
-					SystemBackdropTheme.Dark => ElementTheme.Dark,
-					_ => ElementTheme.Default
-				};
+				ElementTheme requestedTheme = Theme.ElementTheme;
 				if (root.RequestedTheme != requestedTheme) {
 					root.RequestedTheme = requestedTheme;
 				}

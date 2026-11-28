@@ -269,7 +269,7 @@ internal static class ReloadVerification {
             GetWindow(WindowKey.Settings).Close();
             await Settle().ConfigureAwait(true);
             Require(GeneralSettings.ToggleKey == toggle && GeneralSettings.HoldKey == hold && GeneralSettings.Language == language
-                && (int)Gami.EasyWindows.Theme.Theme == theme.Theme, "Closing must discard all unsaved settings.");
+                && (int)Gami.EasyWindows.Theme.ColorMode == theme.Theme, "Closing must discard all unsaved settings.");
             EasyWindows.CreateWindow(WindowKey.Settings);
             Require(GeneralSettings.TryApply(nextKey, Windows.System.VirtualKey.XButton2, nextLanguage, out _), "Saved settings must apply.");
             Gami.EasyWindows.ApplyTheme(Microsoft.UI.Composition.SystemBackdrops.SystemBackdropTheme.Light);
@@ -289,7 +289,7 @@ internal static class ReloadVerification {
             GetWindow(WindowKey.Settings).Close();
             await Settle().ConfigureAwait(true);
             Require(GeneralSettings.ToggleKey == nextKey && GeneralSettings.Language == nextLanguage
-                && Gami.EasyWindows.Theme.Theme == Microsoft.UI.Composition.SystemBackdrops.SystemBackdropTheme.Light,
+                && Gami.EasyWindows.Theme.ColorMode == Microsoft.UI.Composition.SystemBackdrops.SystemBackdropTheme.Light,
                 "Closing after a failed save must restore the last successful save.");
             GeneralSettings.TryApply(toggle, hold, language, out _);
             SettingsStore.Load();

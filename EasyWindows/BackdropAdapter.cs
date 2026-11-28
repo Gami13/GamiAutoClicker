@@ -8,10 +8,11 @@ using WinRT;
 namespace Gami;
 
 internal interface IBackdropAdapter : IDisposable {
-	Color FallbackColor { get; set; }
-	Color TintColor { get; set; }
-	float TintOpacity { get; set; }
-	float LuminosityOpacity { get; set; }
+	Color FallbackColor { get; }
+	Color TintColor { get; }
+	float TintOpacity { get; }
+	float LuminosityOpacity { get; }
+	void ApplyOverrides(EasyWindows.ThemeSettings theme);
 }
 
 internal static class BackdropHelper {
@@ -42,6 +43,7 @@ internal static class BackdropHelper {
 		}
 		if (Math.Abs(controller.TintOpacity - theme.TintOpacity) > 0.001f) {
 			controller.TintOpacity = theme.TintOpacity;
+			RefreshTint(controller.TintColor, value => controller.TintColor = value);
 		}
 		if (Math.Abs(controller.LuminosityOpacity - theme.LuminosityOpacity) > 0.001f) {
 			controller.LuminosityOpacity = theme.LuminosityOpacity;
@@ -88,30 +90,12 @@ internal sealed class MicaAdapter : IBackdropAdapter {
 		BackdropHelper.ApplyOverrides(_controller, EasyWindows.Theme);
 	}
 
-	public Color FallbackColor {
-		get => _controller.FallbackColor;
-		set => _controller.FallbackColor = value;
-	}
+	public Color FallbackColor => _controller.FallbackColor;
+	public Color TintColor => _controller.TintColor;
+	public float TintOpacity => _controller.TintOpacity;
+	public float LuminosityOpacity => _controller.LuminosityOpacity;
 
-	public Color TintColor {
-		get => _controller.TintColor;
-		set => _controller.TintColor = value;
-	}
-
-	public float TintOpacity {
-		get => _controller.TintOpacity;
-		set {
-			if (!EasyWindows.Theme.ShouldOverride) return;
-
-			_controller.TintOpacity = value;
-			BackdropHelper.RefreshTint(_controller.TintColor, color => _controller.TintColor = color);
-		}
-	}
-
-	public float LuminosityOpacity {
-		get => _controller.LuminosityOpacity;
-		set => _controller.LuminosityOpacity = value;
-	}
+	public void ApplyOverrides(EasyWindows.ThemeSettings theme) => BackdropHelper.ApplyOverrides(_controller, theme);
 
 	public void Dispose() => _controller.Dispose();
 }
@@ -127,30 +111,12 @@ internal sealed class AcrylicAdapter : IBackdropAdapter {
 			EasyWindows.Theme);
 	}
 
-	public Color FallbackColor {
-		get => _controller.FallbackColor;
-		set => _controller.FallbackColor = value;
-	}
+	public Color FallbackColor => _controller.FallbackColor;
+	public Color TintColor => _controller.TintColor;
+	public float TintOpacity => _controller.TintOpacity;
+	public float LuminosityOpacity => _controller.LuminosityOpacity;
 
-	public Color TintColor {
-		get => _controller.TintColor;
-		set => _controller.TintColor = value;
-	}
-
-	public float TintOpacity {
-		get => _controller.TintOpacity;
-		set {
-			if (!EasyWindows.Theme.ShouldOverride) return;
-
-			_controller.TintOpacity = value;
-			BackdropHelper.RefreshTint(_controller.TintColor, color => _controller.TintColor = color);
-		}
-	}
-
-	public float LuminosityOpacity {
-		get => _controller.LuminosityOpacity;
-		set => _controller.LuminosityOpacity = value;
-	}
+	public void ApplyOverrides(EasyWindows.ThemeSettings theme) => BackdropHelper.ApplyOverrides(_controller, theme);
 
 	public void Dispose() => _controller.Dispose();
 }
