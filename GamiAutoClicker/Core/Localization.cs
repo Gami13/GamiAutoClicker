@@ -67,6 +67,6 @@ internal static class Localization {
 			string? variant = Languages.Skip(1).FirstOrDefault(name => name.StartsWith(culture.Name + "-", StringComparison.OrdinalIgnoreCase));
 			if (variant is not null) return CultureInfo.GetCultureInfo(variant);
 		}
-		return CultureInfo.GetCultureInfo("en");
+		return CultureInfo.GetCultureInfo("en-US");
 	}
 }

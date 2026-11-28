@@ -6,7 +6,7 @@ using System;
 
 namespace GamiAutoClicker.Components;
 
-public sealed partial class LabeledPercentageSlider : UserControl {
+internal sealed partial class LabeledPercentageSlider : UserControl {
 	public static readonly DependencyProperty HeaderProperty =
 		DependencyProperty.Register(
 			nameof(Header),

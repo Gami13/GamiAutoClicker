@@ -65,7 +65,7 @@ internal static class ReloadVerification {
 			Require(state.SelectedSection == SettingsSection.General && GeneralSettings.IsEditing, "Navigation must update registered state and pause input.");
 			Page general = SelectedPage(original);
 			string oldLabel = ((TextBlock)general.FindName("Localized1")).Text;
-			string next = Localization.Culture.TwoLetterISOLanguageName == "pl" ? "en" : "pl";
+			string next = Localization.Culture.TwoLetterISOLanguageName == "pl" ? "en-US" : "pl";
 			((ComboBox)general.FindName("LanguageComboBox")).SelectedIndex = Array.IndexOf(Localization.Languages, next);
 			await Settle().ConfigureAwait(true);
 			SettingsPage reloaded = Content<SettingsPage>(settings);
@@ -260,7 +260,7 @@ internal static class ReloadVerification {
         try {
             EasyWindows.CreateWindow(WindowKey.Settings);
             var nextKey = toggle == Windows.System.VirtualKey.F9 ? Windows.System.VirtualKey.F10 : Windows.System.VirtualKey.F9;
-            string nextLanguage = language == "pl" ? "en" : "pl";
+            string nextLanguage = language == "pl" ? "en-US" : "pl";
             Require(GeneralSettings.TryApply(nextKey, Windows.System.VirtualKey.XButton2, nextLanguage, out _), "Live settings must apply.");
             Gami.EasyWindows.ApplyTheme(Microsoft.UI.Composition.SystemBackdrops.SystemBackdropTheme.Light);
             await Settle().ConfigureAwait(true);

@@ -15,6 +15,7 @@ namespace GamiAutoClicker {
 	/// Provides application-specific behavior to supplement the default Application class.
 	/// </summary>
 	[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "Main window closure cancels, awaits and disposes the application clicking lifetime.")]
+	[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1515", Justification = "WinUI XAML generates a public partial App class.")]
 	public partial class App : Application {
 		private readonly ClickEngine _engine = new();
 		private readonly System.Threading.CancellationTokenSource _clickingCancellation = new();

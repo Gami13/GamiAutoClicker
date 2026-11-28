@@ -86,6 +86,7 @@ internal sealed class ClickEngine
 	}
 
 	// Sample once per click, not once per keyboard poll. Offset is the full range width.
+	[System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA5394:Do not use insecure randomness", Justification = "Random interval jitter is for input timing, not security.")]
 	internal double GetNextIntervalMilliseconds() => Math.Max(MinimumIntervalMilliseconds,
 		IntervalMilliseconds + (Random.Shared.NextDouble() - 0.5) * RandomOffsetMilliseconds);
 
