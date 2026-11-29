@@ -5,7 +5,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using System;
 
-namespace Gami;
+namespace Gami.Windowing;
 
 public static partial class EasyWindows {
 	internal sealed class WindowController : IDisposable {

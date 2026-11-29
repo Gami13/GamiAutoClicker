@@ -7,7 +7,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Windows.UI;
 
-namespace Gami;
+namespace Gami.Windowing;
 
 public static partial class EasyWindows {
 	public static ThemeSettings Theme { get; private set; } = ThemeSettings.Default;

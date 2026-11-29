@@ -5,8 +5,7 @@ using Microsoft.UI.Xaml.Media;
 using System;
 using Windows.Foundation;
 using Windows.UI;
-using Gami;
-using EasyWindows = Gami.EasyWindows;
+using Gami.Windowing;
 
 namespace GamiAutoClicker.Components;
 

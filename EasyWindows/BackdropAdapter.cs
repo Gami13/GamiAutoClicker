@@ -5,14 +5,14 @@ using System;
 using Windows.UI;
 using WinRT;
 
-namespace Gami;
+namespace Gami.Windowing;
 
 internal interface IBackdropAdapter : IDisposable {
 	Color FallbackColor { get; }
 	Color TintColor { get; }
 	float TintOpacity { get; }
 	float LuminosityOpacity { get; }
-	void ApplyOverrides(EasyWindows.ThemeSettings theme);
+	void ApplyOverrides(ThemeSettings theme);
 }
 
 internal static class BackdropHelper {
@@ -20,7 +20,7 @@ internal static class BackdropHelper {
 		DesktopAcrylicKind kind,
 		SystemBackdropConfiguration configuration,
 		ICompositionSupportsSystemBackdrop target,
-		EasyWindows.ThemeSettings theme) {
+		ThemeSettings theme) {
 		var controller = new DesktopAcrylicController {
 			Kind = kind
 		};
@@ -32,7 +32,7 @@ internal static class BackdropHelper {
 		return controller;
 	}
 
-	internal static void ApplyOverrides(MicaController controller, EasyWindows.ThemeSettings theme) {
+	internal static void ApplyOverrides(MicaController controller, ThemeSettings theme) {
 		if (!theme.ShouldOverride) return;
 
 		if (controller.FallbackColor != theme.FallbackColor) {
@@ -50,7 +50,7 @@ internal static class BackdropHelper {
 		}
 	}
 
-	internal static void ApplyOverrides(DesktopAcrylicController controller, EasyWindows.ThemeSettings theme) {
+	internal static void ApplyOverrides(DesktopAcrylicController controller, ThemeSettings theme) {
 		if (!theme.ShouldOverride) return;
 
 		if (controller.FallbackColor != theme.FallbackColor) {
@@ -95,7 +95,7 @@ internal sealed partial class MicaAdapter : IBackdropAdapter {
 	public float TintOpacity => controller.TintOpacity;
 	public float LuminosityOpacity => controller.LuminosityOpacity;
 
-	public void ApplyOverrides(EasyWindows.ThemeSettings theme) => BackdropHelper.ApplyOverrides(controller, theme);
+	public void ApplyOverrides(ThemeSettings theme) => BackdropHelper.ApplyOverrides(controller, theme);
 
 	public void Dispose() => controller.Dispose();
 }
@@ -112,7 +112,7 @@ internal sealed partial class AcrylicAdapter(Window window, SystemBackdropConfig
 	public float TintOpacity => controller.TintOpacity;
 	public float LuminosityOpacity => controller.LuminosityOpacity;
 
-	public void ApplyOverrides(EasyWindows.ThemeSettings theme) => BackdropHelper.ApplyOverrides(controller, theme);
+	public void ApplyOverrides(ThemeSettings theme) => BackdropHelper.ApplyOverrides(controller, theme);
 
 	public void Dispose() => controller.Dispose();
 }

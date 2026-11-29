@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Threading.Tasks;
-using Gami;
+using Gami.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -23,14 +23,14 @@ internal static class ReloadVerification {
 			await VerifySettingsPersistence().ConfigureAwait(true);
 			VerifyMainPageControls();
 			VerifyRandomOffset();
-			EasyWindows.WindowOptionsBase options = EasyWindows.Windows[WindowKey.Settings];
+			WindowOptionsBase options = EasyWindows.Windows[WindowKey.Settings];
 			SettingsWindowState state = options.GetState<SettingsWindowState>();
 			Require(ReferenceEquals(state, options.GetState<SettingsWindowState>()), "Lookup must return the same object.");
 			Require(ReferenceEquals(state, options.GetState<object>()), "Compatible base types must refer to the same state.");
 			Expect<InvalidOperationException>(() => options.GetState<string>());
 			Expect<InvalidOperationException>(() => EasyWindows.Windows[WindowKey.Main].GetState<SettingsWindowState>());
 			Expect<KeyNotFoundException>(() => _ = EasyWindows.Windows[new object()]);
-			Expect<NotSupportedException>(() => ((IDictionary<object, EasyWindows.WindowOptionsBase>)EasyWindows.Windows).Clear());
+			Expect<NotSupportedException>(() => ((IDictionary<object, WindowOptionsBase>)EasyWindows.Windows).Clear());
 			state.SelectedSection = SettingsSection.General;
 			Require(options.GetState<SettingsWindowState>().SelectedSection == SettingsSection.General, "Mutating a local reference must update registered state.");
 			state.SelectedSection = SettingsSection.Appearance;
@@ -218,7 +218,7 @@ internal static class ReloadVerification {
 	private static async Task VerifyIndependentWindow(SettingsWindowState firstState) {
 		var key = new object();
 		var secondState = new SettingsWindowState { SelectedSection = SettingsSection.General, IsPaneOpen = false };
-		EasyWindows.RegisterWindow(key, new EasyWindows.WindowOptions<SettingsWindowState> {
+		EasyWindows.RegisterWindow(key, new WindowOptions<SettingsWindowState> {
 			State = secondState,
 			ContentFactory = state => new SettingsPage(state),
 			Title = "Independent settings verification",
@@ -262,24 +262,24 @@ internal static class ReloadVerification {
             var nextKey = toggle == Windows.System.VirtualKey.F9 ? Windows.System.VirtualKey.F10 : Windows.System.VirtualKey.F9;
             string nextLanguage = language == "pl" ? "en-US" : "pl";
             Require(GeneralSettings.TryApply(nextKey, Windows.System.VirtualKey.XButton2, nextLanguage, out _), "Live settings must apply.");
-            Gami.EasyWindows.ApplyTheme(Microsoft.UI.Composition.SystemBackdrops.SystemBackdropTheme.Light);
+            EasyWindows.ApplyTheme(Microsoft.UI.Composition.SystemBackdrops.SystemBackdropTheme.Light);
             await Settle().ConfigureAwait(true);
             Require(GeneralSettings.ToggleKey == nextKey && GeneralSettings.Language == nextLanguage, "Reload must preserve live edits.");
             Require(SameBytes(path, original) && SameBytes(legacyLanguage, oldLanguage) && SameBytes(themePath, oldTheme), "Live edits must not write any settings file.");
             GetWindow(WindowKey.Settings).Close();
             await Settle().ConfigureAwait(true);
             Require(GeneralSettings.ToggleKey == toggle && GeneralSettings.HoldKey == hold && GeneralSettings.Language == language
-                && (int)Gami.EasyWindows.Theme.ColorMode == theme.Theme, "Closing must discard all unsaved settings.");
+                && (int)EasyWindows.Theme.ColorMode == theme.Theme, "Closing must discard all unsaved settings.");
             EasyWindows.OpenWindow(WindowKey.Settings);
             Require(GeneralSettings.TryApply(nextKey, Windows.System.VirtualKey.XButton2, nextLanguage, out _), "Saved settings must apply.");
-            Gami.EasyWindows.ApplyTheme(Microsoft.UI.Composition.SystemBackdrops.SystemBackdropTheme.Light);
+            EasyWindows.ApplyTheme(Microsoft.UI.Composition.SystemBackdrops.SystemBackdropTheme.Light);
             await Settle().ConfigureAwait(true);
             SettingsPage page = Content<SettingsPage>(GetWindow(WindowKey.Settings));
             typeof(SettingsPage).GetMethod("SaveSettings", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(page, null);
             Require(!((InfoBar)page.FindName("SaveError")).IsOpen && File.Exists(path), "Footer Save must persist successfully.");
             byte[] saved = File.ReadAllBytes(path);
             GeneralSettings.TryApply(toggle, hold, language, out _);
-            Gami.EasyWindows.ApplyTheme(Microsoft.UI.Composition.SystemBackdrops.SystemBackdropTheme.Dark);
+            EasyWindows.ApplyTheme(Microsoft.UI.Composition.SystemBackdrops.SystemBackdropTheme.Dark);
             await Settle().ConfigureAwait(true);
             using (var lockedFile = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None)) {
                 Require(!SettingsStore.TrySave(out string error) && error.Length > 0, "Save failure must be reported.");
@@ -289,7 +289,7 @@ internal static class ReloadVerification {
             GetWindow(WindowKey.Settings).Close();
             await Settle().ConfigureAwait(true);
             Require(GeneralSettings.ToggleKey == nextKey && GeneralSettings.Language == nextLanguage
-                && Gami.EasyWindows.Theme.ColorMode == Microsoft.UI.Composition.SystemBackdrops.SystemBackdropTheme.Light,
+                && EasyWindows.Theme.ColorMode == Microsoft.UI.Composition.SystemBackdrops.SystemBackdropTheme.Light,
                 "Closing after a failed save must restore the last successful save.");
             GeneralSettings.TryApply(toggle, hold, language, out _);
             SettingsStore.Load();

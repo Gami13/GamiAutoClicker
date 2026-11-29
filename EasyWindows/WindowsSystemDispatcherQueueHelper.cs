@@ -1,7 +1,7 @@
 using Microsoft.UI.Dispatching;
 using System;
 
-namespace Gami;
+namespace Gami.Windowing;
 
 public static partial class EasyWindows {
 	internal static class WindowsSystemDispatcherQueueHelper {

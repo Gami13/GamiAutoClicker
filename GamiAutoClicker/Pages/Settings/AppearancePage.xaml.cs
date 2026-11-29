@@ -1,4 +1,4 @@
-using Gami;
+using Gami.Windowing;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -33,7 +33,7 @@ internal sealed partial class AppearancePage : Page {
 
 [SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Instance properties are required for INotifyPropertyChanged {x:Bind} notifications.")]
 internal sealed partial class AppearanceViewModel : ObservableObject {
-	private static readonly EasyWindows.BackdropMaterial[] materials = Enum.GetValues<EasyWindows.BackdropMaterial>();
+	private static readonly BackdropMaterial[] materials = Enum.GetValues<BackdropMaterial>();
 	private static readonly SystemBackdropTheme[] themes = [
 		SystemBackdropTheme.Dark, SystemBackdropTheme.Light, SystemBackdropTheme.Default
 	];
@@ -45,7 +45,7 @@ internal sealed partial class AppearanceViewModel : ObservableObject {
 		get => Math.Max(0, Array.IndexOf(materials, EasyWindows.Theme.BackdropMaterial));
 		set {
 			if ((uint)value >= materials.Length) return;
-			EasyWindows.BackdropMaterial material = materials[value];
+			BackdropMaterial material = materials[value];
 			if (EasyWindows.Theme.BackdropMaterial == material) return;
 			EasyWindows.SetBackdropMaterial(material);
 			OnPropertyChanged(nameof(SelectedMaterialIndex));
@@ -126,9 +126,9 @@ internal sealed partial class AppearanceViewModel : ObservableObject {
 		NotifyAllChanged();
 	}
 
-	private static string FormatBackdropMaterial(EasyWindows.BackdropMaterial material) => material switch {
-		EasyWindows.BackdropMaterial.MicaAlt => Localization.Get("MicaAlt"),
-		EasyWindows.BackdropMaterial.AcrylicThin => Localization.Get("ThinAcrylic"),
+	private static string FormatBackdropMaterial(BackdropMaterial material) => material switch {
+		BackdropMaterial.MicaAlt => Localization.Get("MicaAlt"),
+		BackdropMaterial.AcrylicThin => Localization.Get("ThinAcrylic"),
 		_ => Localization.Get(material.ToString())
 	};
 }

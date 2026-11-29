@@ -1,4 +1,4 @@
-using Gami;
+using Gami.Windowing;
 using Microsoft.UI.Composition.SystemBackdrops;
 using ProtoBuf;
 using System;
@@ -50,7 +50,7 @@ public static class ThemeSettingsStore {
 	}
 
 	public static void Apply(ThemeSettingsData data) => EasyWindows.UpdateTheme(current => current with {
-		BackdropMaterial = (EasyWindows.BackdropMaterial)data.BackdropMaterial,
+		BackdropMaterial = (BackdropMaterial)data.BackdropMaterial,
 		ColorMode = (SystemBackdropTheme)data.Theme,
 		ShouldOverride = data.ShouldOverride,
 		FallbackColor = ToColor(data.FallbackColor),

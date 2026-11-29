@@ -6,7 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 
-namespace Gami;
+namespace Gami.Windowing;
 
 [SuppressMessage("Design", "CA1515:Consider making public types internal", Justification = "Will be extracted to separate package")]
 /// <summary>
@@ -86,7 +86,7 @@ public partial class EasyWindowsBackdrop : SystemBackdrop {
 		// EasyWindows owns the global settings. Existing flyout targets either get
 		// their current values applied in place or receive a new controller when
 		// the Acrylic kind or override state requires one.
-		EasyWindows.ThemeSettings theme = EasyWindows.Theme;
+		ThemeSettings theme = EasyWindows.Theme;
 		DesktopAcrylicKind requiredKind = GetFlyoutAcrylicKind(theme);
 
 		foreach (var (target, state) in targets) {
@@ -112,8 +112,8 @@ public partial class EasyWindowsBackdrop : SystemBackdrop {
 
 	// Flyouts use Acrylic even when windows use Mica. Only the Acrylic variant
 	// (Base versus Thin) is selected from the global backdrop setting.
-	private static DesktopAcrylicKind GetFlyoutAcrylicKind(EasyWindows.ThemeSettings theme) =>
-		theme.BackdropMaterial == EasyWindows.BackdropMaterial.AcrylicThin
+	private static DesktopAcrylicKind GetFlyoutAcrylicKind(ThemeSettings theme) =>
+		theme.BackdropMaterial == BackdropMaterial.AcrylicThin
 			? DesktopAcrylicKind.Thin
 			: DesktopAcrylicKind.Base;
 }

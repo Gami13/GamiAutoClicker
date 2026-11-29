@@ -8,13 +8,13 @@ using System;
 using Windows.Foundation;
 using Windows.Graphics;
 
-namespace Gami;
+namespace Gami.Windowing;
 
 internal sealed partial class TitleBar : UserControl {
 	private readonly AppWindow appWindow;
-	private readonly EasyWindows.WindowOptionsBase options;
+	private readonly WindowOptionsBase options;
 
-	public TitleBar(AppWindow appWindow, EasyWindows.WindowOptionsBase options) {
+	public TitleBar(AppWindow appWindow, WindowOptionsBase options) {
 		InitializeComponent();
 		this.appWindow = appWindow;
 		this.options = options;
